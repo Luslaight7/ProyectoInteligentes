@@ -7,6 +7,7 @@ psycopg[binary]>=3.2,<4
 alembic>=1.14,<2
 PyJWT>=2.10,<3
 pwdlib[argon2]>=0.2,<1
+google-auth[requests]>=2.63,<3
+httpx>=0.28,<1
 # Herramientas del entorno de desarrollo y verificación.
 pytest>=8,<10
-httpx>=0.28,<1

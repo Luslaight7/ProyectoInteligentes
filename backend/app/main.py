@@ -23,6 +23,9 @@ from app.adjustments.routes import router as adjustments_router
 from app.production.routes import router as production_router
 from app.production.plans import router as production_plans_router
 from app.production.changes import router as production_changes_router
+from app.replenishment.routes import router as replenishment_router
+from app.replenishment.tracking import router as replenishment_tracking_router
+from app.notifications.routes import router as notifications_router
 
 logger = logging.getLogger("inventario")
 
@@ -87,4 +90,7 @@ def create_app(settings: Settings | None = None, *, engine=None) -> FastAPI:
     app.include_router(production_router)
     app.include_router(production_plans_router)
     app.include_router(production_changes_router)
+    app.include_router(replenishment_router)
+    app.include_router(replenishment_tracking_router)
+    app.include_router(notifications_router)
     return app

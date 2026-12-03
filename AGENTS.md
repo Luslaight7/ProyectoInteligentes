@@ -2,7 +2,7 @@
 
 **Proyecto:** Sistema Inteligente de Predicción y Abastecimiento de Inventario (manufactura ficticia de componentes y tableros eléctricos).  
 **Idioma de trabajo:** español claro, didáctico, sin omitir la explicación técnica.  
-**Estado:** las fases 0 a 5 están implementadas y verificadas. La Fase 6 está pendiente de autorización. Consultar tablero y evidencias para distinguir funcionalidad existente de requisitos futuros.
+**Estado:** las fases 0 a 8 están verificadas. La Fase 9 está autorizada y en curso. Consultar tablero y evidencias para distinguir funcionalidad existente de requisitos futuros.
 
 **Revisión local:** 24 de noviembre de 2026. Las 16 decisiones iniciales y D17–D20 (proveedores, reapertura, devoluciones y reposiciones) están incorporadas y trazadas en [docs/DECISIONES.md](docs/DECISIONES.md). El paquete del 19 de noviembre es el origen, no una aprobación para ejecutar otras fases.
 
@@ -51,7 +51,7 @@ Si falta un documento, detente y enumera cuáles. No reemplaces reglas ausentes 
 
 **Trabaja por fases 0 a 9** de `PLAN_MAESTRO_CODEX.md`. No diseñes toda la aplicación de golpe; entrega incrementos pequeños con pruebas. Dentro de cada fase:
 
-Estado: **fases 0 a 5 completadas y verificadas**. Consultar [cierre de Fase 5](backend/app/ai/README.md#versiones-respaldo-y-cierre-de-fase-5). Fase 6 pendiente de autorización. No avanzar de fase sin aprobación del usuario. No hacer commits, pushes, despliegues ni cambios destructivos sin autorización explícita. Explicar el avance según [docs/TABLERO.md](docs/TABLERO.md). El 100 % exige integración y aceptación.
+Estado: **Fase 9 autorizada y en curso**. Consultar [cierre de Fase 5](backend/app/ai/README.md#versiones-respaldo-y-cierre-de-fase-5). No avanzar de fase sin aprobación del usuario. No hacer commits, pushes, despliegues ni cambios destructivos sin autorización explícita. Explicar el avance según [docs/TABLERO.md](docs/TABLERO.md). El 100 % exige integración y aceptación.
 
 1. Explica **en español sencillo** qué vas a implementar y su relación con las reglas.
 2. Identifica módulos/archivos de cambio. Mantén monolito modular FastAPI y PostgreSQL + Kotlin Compose Multiplatform Android/desktop.

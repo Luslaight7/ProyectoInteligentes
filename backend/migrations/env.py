@@ -10,6 +10,8 @@ from app.inventory import models as inventory_models  # noqa: F401
 from app.purchasing import models as purchasing_models  # noqa: F401
 from app.adjustments import models as adjustment_models  # noqa: F401
 from app.production import models as production_models  # noqa: F401
+from app.replenishment import models as replenishment_models  # noqa: F401
+from app.notifications import models as notification_models  # noqa: F401
 
 config = context.config
 

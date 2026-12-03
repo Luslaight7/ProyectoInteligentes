@@ -59,6 +59,12 @@ Con D18–D20 queda resuelto P03 a nivel de decisiones de negocio. Su implementa
 
 **D24 — Catálogo y período de simulación (respuestas 1 A y 2 A).** Usar los seis productos eléctricos, treinta materiales y recetas de la [propuesta de simulación](../simulations/README.md). El historial diario completo abarca del 1 de enero de 2024 al 31 de diciembre de 2025. La semilla `20261125` es un parámetro técnico inicial registrado en el catálogo.
 
+**D25 — Reproyección intradiaria (respuesta A).** Partir del saldo físico al corte. Mantener el pronóstico de hoy y descontar de cada origen solo lo ya atendido que pueda vincularse con ese origen. Los consumos de un plan reducen su pendiente y no se vuelven a descontar de otros orígenes. Si la atribución es incompleta, conservar la advertencia y las necesidades confirmadas.
+
+**D26 — Configuración de demostración (respuesta A).** Configurar únicamente `TORNILLO-M6` con 7 días de cobertura, 3 días de plazo manual y 20 piezas de stock mínimo. La reserva mínima aplica solo al cumplir la elegibilidad de stock de seguridad. Los demás materiales conservan su configuración individual. La práctica aplicará estos valores mediante la API con una cuenta de Administración.
+
+**D27 — Proveedor push para Android (respuesta A).** Usar Firebase Cloud Messaging directamente. El backend conserva las reglas de incidentes, reportes y destinatarios. Firebase actúa como transporte de las notificaciones del teléfono.
+
 ## Aclaraciones editoriales
 
 - CA-ABS-16 se refiere a **dos productos terminados** que comparten un material; no a una BOM multinivel entre materiales.

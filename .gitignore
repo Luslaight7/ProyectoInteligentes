@@ -9,6 +9,9 @@
 *.jks
 *.keystore
 !*.keystore.example
+firebase-notificaciones.json
+apps/kotlin/push-smoke/app/google-services.json
+apps/kotlin/androidApp/google-services.json
 
 # Python: entornos, cachés y resultados generados.
 .venv/

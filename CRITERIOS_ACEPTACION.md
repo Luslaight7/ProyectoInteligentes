@@ -25,6 +25,10 @@
 
 **Cierre de Fase 5.** Se verificaron los algoritmos propios, los cortes cronológicos, las métricas por horizonte, el registro local de versiones, el respaldo y el ensayo operativo (CA-IA-03 a CA-IA-16). La preservación de demanda confirmada cuando falta un pronóstico se integrará con el abastecimiento de Fase 6. Pasaron 43 pruebas de IA. [Evidencia y comandos](backend/app/ai/README.md#versiones-respaldo-y-cierre-de-fase-5).
 
+**Cierre de Fase 6.** Se verificaron la conciliación de demanda, la proyección diaria, la reserva de seguridad, las prioridades y el seguimiento de compras. La suite completa obtuvo 375 pruebas y 32 subpruebas aprobadas. Los criterios que requieren enviar alertas corresponden a la Fase 7. [Evidencia y comandos](backend/app/replenishment/README.md#aceptación-integrada-de-fase-6).
+
+**Cierre de Fase 7.** Se verificaron los horarios, el reporte agrupado, los riesgos críticos, la deduplicación, la bandeja por cuenta y la recepción de un aviso real por Firebase en Android API 36.1. La suite completa obtuvo 419 pruebas y 32 subpruebas aprobadas, con la prueba de envío real ejecutada por separado. [Evidencia de aceptación](backend/app/notifications/README.md#aceptación-integrada-de-fase-7).
+
 ## 1. Definición de «terminado» para cada fase
 
 Para marcar una funcionalidad como terminada: (a) código y migraciones; (b) validaciones backend y mensajes claros; (c) pruebas automáticas deterministas positivas, negativas y concurrentes cuando aplique; (d) prueba de autorización/auditoría; (e) evidencias reproducibles en un informe; (f) documentación de parámetros y limitaciones. No afirmar «probado» si solo se redactó el caso.
@@ -217,3 +221,47 @@ Casos añadidos por D18–D20: **CA-COM-18 a CA-COM-23 verificados en F2-04**.
 4. Tabla comparativa de dos modelos propios y baselines por horizonte, sin leakage ni triunfalismo.
 5. Registro de migraciones, decisiones técnicas configurables y limitaciones que permanezcan.
 6. Lista explícita de pruebas **no ejecutadas**, si las hubiera. Nunca afirmar cobertura total sin ejecutarlas.
+
+### Escenarios reproducibles de la Fase 9
+
+Usa el historial de simulación v1 con semilla `20261125`, del 1 de enero de 2024 al 31 de diciembre de 2025. El [generador y la validación del manifiesto](simulations/README.md#exportación-y-cierre-de-fase-4) preparan el mismo conjunto de datos para la demostración. Los casos de PostgreSQL automatizados usan esquemas temporales.
+
+| Escenario | Qué mostrar | Resultado verificado | Evidencia |
+|---|---|---|---|
+| Crecimiento | P02, corte 1 de mayo de 2025 | Tendencia creciente, pendiente de +0.033203 piezas por día | [Detector propio](backend/app/ai/patterns.py) y [pruebas de patrones](backend/tests/ai/test_patterns.py) |
+| Caída | P03, corte 1 de mayo de 2025 | Tendencia decreciente, pendiente de −0.025901 piezas por día | [Detector propio](backend/app/ai/patterns.py) y [pruebas de patrones](backend/tests/ai/test_patterns.py) |
+| Anomalía | P05, observación del 1 de agosto de 2025, disponible al corte del día siguiente | 32 piezas frente a 8 típicas; el detector marca un pico alto | [Evidencia de patrones](backend/app/ai/README.md#detección-propia-de-patrones) |
+| Falta de stock | P04, 1 de enero de 2024, limitado por M18 | 7 piezas solicitadas, 0 atendidas y 7 faltantes. La observación queda censurada. | [Prueba de exportación](simulations/test_export.py) y archivos `truth/product_service.csv` y `model_inputs/product_observations.csv` del historial |
+| Recepción parcial | Pedido local `F8-PEDIDO-001` | 4 piezas recibidas, 6 pendientes y saldo físico de 198 a 202; una entrada vinculada | [Práctica local](apps/kotlin/README.md#recepción-física-de-pedidos) y [pruebas de compras](backend/tests/test_purchasing.py) |
+| Alerta sin duplicados | Dos trabajadores intentan enviar el mismo aviso al destinatario registrado | Una sola entrega bajo concurrencia en el escenario de prueba | [Prueba de entregas Android](backend/tests/test_notification_android_delivery.py) |
+
+Desde `backend`, se puede generar una nueva evaluación y repetir la comparación de inventario con un destino de salida libre.
+
+```powershell
+py -3.13 -B -m app.ai.evaluation ../simulations/generated/historial-v1-semilla-20261125 --output ../simulations/generated/evaluacion-fase9.json
+py -3.13 -B -m app.ai.operational ../simulations/generated/historial-v1-semilla-20261125 ../simulations/generated/evaluacion-fase9.json --output ../simulations/generated/ensayo-fase9.json
+```
+
+El informe de las **36 series** coincidió con el de Fase 5 a una tolerancia de `1e-9`. Para P01, estos son los errores absolutos en piezas del corte de prueba del **1 de octubre de 2025**. Cada celda evalúa una fecha de ese horizonte. El informe completo conserva MAE, WAPE, sesgo y número de muestras. La selección usa cortes de validación anteriores al corte de prueba.
+
+| Método | Día 7 | Día 30 | Día 60 | Día 90 |
+|---|---:|---:|---:|---:|
+| Último valor | 4.000 | 0.000 | 3.000 | 4.000 |
+| Promedio móvil | 3.920 | 0.080 | 3.080 | 3.920 |
+| Regresión propia recursiva | 2.321 | 0.592 | 0.739 | 2.247 |
+| Regresión propia directa | 2.247 | 0.688 | 0.589 | 2.012 |
+| Árbol propio recursivo | 1.887 | 0.772 | 1.750 | 2.375 |
+| Árbol propio directo | 1.920 | 1.036 | 1.781 | 3.222 |
+
+El último valor acertó exactamente el día 30 de P01. En el ensayo operativo de octubre, el método elegido por serie dejó 12 997 piezas de M27 al cierre, frente a 14 921 con último valor y 13 158 con promedio móvil. En las tres estrategias, M27 tuvo cero faltantes. El contraste corresponde al escenario simulado.
+
+### Evidencia para la aceptación final
+
+| Alcance | Resultado verificado |
+|---|---|
+| API, inventario, pedidos, producción y permisos | La suite completa de FastAPI reportó 419 pruebas y 32 subpruebas aprobadas. PostgreSQL quedó en la migración `0021_android_target` y la consulta confirmó las cinco cuentas activas. [Resultados del tablero](docs/TABLERO.md#hitos-de-fase-9--10-puntos-del-proyecto) |
+| Pronósticos y abastecimiento | Se reprodujeron los seis escenarios, la comparación por horizonte y el ensayo de inventario. El ciclo programado generó y publicó dos series de 90 días en una base aislada. Pasaron 18 pruebas y 3 subpruebas dirigidas a agenda, publicación y prioridades. [Ensayo integrado de IA](backend/app/ai/README.md#ensayo-integrado-de-fase-9) |
+| Android y Windows | Ambos clientes compilaron, pasaron 42 pruebas Kotlin y los recorridos mostraron el mismo saldo. Se comprobó el acceso de Producción en Android y el detalle de un pedido en Windows. [Resultados de la demostración](docs/GUIA_ENTREGA_FASE_9.md#resultados-de-la-demostración) |
+| Avisos en Android | La ejecución general omitió el envío real que requiere Firebase y un emulador. El envío y la apertura autenticada en el cliente principal se comprobaron por separado en la Fase 8. [Evidencia de Firebase](apps/kotlin/README.md#avisos-push-en-la-app-principal-de-android) |
+
+El ensayo de agenda usó las 02:00 para el entrenamiento dominical y las 06:00 para la publicación diaria en `America/Mexico_City`. Ambas horas son parámetros configurables. La demostración usa historial sintético. El uso con inventario real requiere un historial revisado y una cuenta administrativa responsable de las publicaciones. La aceptación final queda pendiente de la aprobación del usuario.

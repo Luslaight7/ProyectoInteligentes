@@ -18,7 +18,8 @@ services:
 
   api:
     build: ./backend
-    environment:
+    image: inventario-inteligente-api:latest
+    environment: &api_environment
       POSTGRES_HOST: db
       POSTGRES_DB: ${POSTGRES_DB:-inventario}
       POSTGRES_USER: ${POSTGRES_USER:-inventario}
@@ -37,6 +38,16 @@ services:
       timeout: 4s
       retries: 12
       start_period: 10s
+
+  notifications:
+    image: inventario-inteligente-api:latest
+    pull_policy: never
+    environment: *api_environment
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python", "-m", "app.notifications", "--watch"]
+    restart: unless-stopped
 
 volumes:
   postgres_data:

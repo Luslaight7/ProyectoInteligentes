@@ -1,0 +1,31 @@
+services:
+  ai-training:
+    image: inventario-inteligente-api:latest
+    pull_policy: never
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-inventario}
+      POSTGRES_USER: ${POSTGRES_USER:-inventario}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Ejecuta primero deploy/init-local.ps1}
+    depends_on:
+      api:
+        condition: service_healthy
+    command: [
+      "python", "-m", "app.ai.training_schedule", "--watch",
+      "--at", "${AI_SUNDAY_TIME:-02:00}", "--publish-at", "${AI_DAILY_TIME:-06:00}",
+      "--publisher", "${AI_PUBLISHER_USERNAME:-}", "--history", "/reviewed/observations.csv",
+      "--registry", "/home/appuser/ai-models"
+    ]
+    volumes:
+      - type: bind
+        source: ${AI_REVIEWED_HISTORY_DIR:?Indica el directorio de observaciones revisadas}
+        target: /reviewed
+        read_only: true
+        bind:
+          create_host_path: false
+      - ai_registry:/home/appuser/ai-models
+    restart: unless-stopped
+
+volumes:
+  ai_registry:

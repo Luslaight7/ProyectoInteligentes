@@ -1,6 +1,6 @@
 # Tablero y avance verificable
 
-Actualizado el **25 de noviembre de 2026**. **Fases 0 a 5 completadas y verificadas. Fase 6 pendiente de autorización.** Los estados son Pendiente, En curso y Verificado. Cerrar una fase requiere cumplir sus hitos y revisar sus resultados.
+Actualizado el **2 de diciembre de 2026**. **Fases 0 a 8 verificadas. Fase 9 autorizada y en curso.** Los estados son Pendiente, En curso y Verificado. Cerrar una fase requiere cumplir sus hitos y revisar sus resultados.
 
 ## Método de cálculo
 
@@ -16,11 +16,11 @@ Avance total = suma de puntos porcentuales de hitos terminados y verificados. Ca
 | 3 — Producción y BOM | 10 % | Verificado (completada) | 10 % |
 | 4 — Simulación y datos | 10 % | Verificado (completada) | 10 % |
 | 5 — IA propia y evaluación | 15 % | Verificado (completada) | 15 % |
-| 6 — Abastecimiento | 10 % | Pendiente | 0 % |
-| 7 — Notificaciones | 5 % | Pendiente | 0 % |
-| 8 — Android y escritorio | 10 % | Pendiente | 0 % |
-| 9 — Integración, pruebas y entrega | 10 % | Pendiente | 0 % |
-| **Total** | **100 %** | **En desarrollo** | **65 %** |
+| 6 — Abastecimiento | 10 % | Verificado (completada) | 10 % |
+| 7 — Notificaciones | 5 % | Verificado (completada) | 5 % |
+| 8 — Android y escritorio | 10 % | Verificado (completada) | 10 % |
+| 9 — Integración, pruebas y entrega | 10 % | En curso | 9 % |
+| **Total** | **100 %** | **En desarrollo** | **99 %** |
 
 ## Hitos de Fase 0
 
@@ -32,7 +32,7 @@ Avance total = suma de puntos porcentuales de hitos terminados y verificados. Ca
 | F0-04 — Git/Python comprobados e inventario de herramientas documentado | 1 % | Verificado | [Entorno](ENTORNO_DESARROLLO.md) |
 | F0-05 — WSL 2, Docker y Compose disponibles; prueba básica de contenedor | 1 % | Verificado | Evidencia aportada por el usuario: WSL 3.0.5.0/predeterminado 2, Docker Desktop 4.99.0, Engine 29.9.3, Compose v5.7.0 y hello-world exitoso |
 
-**Fases 0 a 5 al 100 %. Avance total del proyecto del 65 %.** Las pruebas de IA, la evaluación cronológica, el versionado y el ensayo operativo cerraron la Fase 5.
+**Fases 0 a 8 al 100 %. Fase 9 al 90 %. Avance total del proyecto del 99 %.**
 
 ## Hitos de Fase 1 — 10 puntos del proyecto
 
@@ -86,11 +86,57 @@ Desglose fijado al iniciar la fase autorizada. No incluye IA, simulación, abast
 | F5-04 — Detector propio de patrones | 2 % | Verificado | [28 pruebas y comprobación de picos simulados](../backend/app/ai/README.md#detección-propia-de-patrones) |
 | F5-05 — Evaluación, versiones, pronóstico y cierre | 4 % | Verificado | [43 pruebas, 36 selecciones versionadas, respaldo y ensayo operativo](../backend/app/ai/README.md#versiones-respaldo-y-cierre-de-fase-5) |
 
+## Hitos de Fase 6 — 10 puntos del proyecto
+
+| Hito | Peso | Estado | Evidencia requerida |
+|---|---:|---|---|
+| F6-01 — Conciliación diaria y trazabilidad de BOM | 2 % | Verificado | [8 pruebas de conciliación](../backend/app/replenishment/README.md) |
+| F6-02 — Proyección diaria, recepciones fiables y faltantes | 2 % | Verificado | [17 pruebas de dominio y decisión D25](../backend/app/replenishment/README.md#corte-intradiario-y-proyección-de-saldos) |
+| F6-03 — Plazo y stock de seguridad | 2 % | Verificado | [26 pruebas](../backend/app/replenishment/README.md#plazo-de-entrega-y-stock-de-seguridad) con P80, respaldo manual, CV y reserva híbrida |
+| F6-04 — Recomendaciones de cantidades, fechas y prioridades | 2 % | Verificado | [35 pruebas de dominio](../backend/app/replenishment/README.md#recomendaciones-cobertura-y-prioridad) con cobertura, faltantes y fechas |
+| F6-05 — Integración y cierre de abastecimiento | 2 % | Verificado | [375 pruebas y aceptación integrada](../backend/app/replenishment/README.md#aceptación-integrada-de-fase-6). Seguimiento y stock de seguridad consultados en Swagger local con la migración del historial aplicada |
+
+## Hitos de Fase 7 — 5 puntos del proyecto
+
+| Hito | Peso | Estado | Evidencia requerida |
+|---|---:|---|---|
+| F7-01 — Reglas de detección, agravamiento y cierre | 1 % | Verificado | [53 pruebas dirigidas con decisiones de incidentes](../backend/app/notifications/README.md#decidir-cuándo-avisar) |
+| F7-02 — Persistencia de incidentes y deduplicación | 1 % | Verificado | [69 pruebas dirigidas, con concurrencia y reversión de la transacción en PostgreSQL](../backend/app/notifications/README.md#incidentes-y-avisos-guardados-en-postgresql) |
+| F7-03 — Evaluación y reportes programados | 1 % | Verificado | [78 pruebas dirigidas y programador activo con evaluación diaria registrada en local](../backend/app/notifications/README.md#evaluación-y-reportes-programados) |
+| F7-04 — Bandeja y permisos | 1 % | Verificado | [72 pruebas dirigidas con lectura, permisos y asignación personal](../backend/app/notifications/README.md#bandeja-personal) |
+| F7-05 — Push Android y aceptación integrada | 1 % | Verificado | [419 pruebas, recepción real en API 36.1 y migración de compatibilidad activa](../backend/app/notifications/README.md#aceptación-integrada-de-fase-7) |
+
+## Hitos de Fase 8 — 10 puntos del proyecto
+
+| Hito | Peso | Estado | Evidencia requerida |
+|---|---:|---|---|
+| F8-01 — App compartida e inicio de sesión | 2 % | Verificado | [Tres pruebas automatizadas y acceso con rol Administración confirmado en Windows y Android](../apps/kotlin/README.md#inicio-de-sesión-local) |
+| F8-02 — Catálogos, existencias y recomendaciones | 2 % | Verificado | [Materiales y existencias](../apps/kotlin/README.md#consulta-de-materiales-y-existencias) y [recomendación parcial](../apps/kotlin/README.md#consulta-de-recomendaciones) confirmados con datos locales en Android y Windows. Ocho pruebas de Kotlin aprobadas. |
+| F8-03 — Inventario operativo y compras | 2 % | Verificado | [Movimientos verificados](../apps/kotlin/README.md#registro-de-entradas-y-salidas), [pedido registrado en Android](../apps/kotlin/README.md#registro-de-pedidos-externos) y [activado en Windows](../apps/kotlin/README.md#consulta-y-activación-de-pedidos). [Recepción parcial y entrada asociada verificadas en PostgreSQL](../apps/kotlin/README.md#recepción-física-de-pedidos). 22 pruebas de Kotlin aprobadas. |
+| F8-04 — Producción y autorizaciones | 2 % | Verificado | [Planes y BOM consultados en Android y Windows](../apps/kotlin/README.md#consulta-de-planes-de-producción), [creación](../apps/kotlin/README.md#creación-de-planes-de-producción) e [inicio](../apps/kotlin/README.md#cambios-de-estado-de-producción) verificados. [Solicitud y aprobación por cuentas distintas confirmadas en PostgreSQL](../apps/kotlin/README.md#solicitudes-y-revisión-de-cambios-de-producción). 35 pruebas de Kotlin aprobadas. |
+| F8-05 — Avisos y aceptación en ambos clientes | 2 % | Verificado | [Bandeja verificada en Android y Windows](../apps/kotlin/README.md#bandeja-personal-de-avisos). [Vínculo, entrega real de Firebase, apertura autenticada y recorridos locales verificados](../apps/kotlin/README.md#avisos-push-en-la-app-principal-de-android). 41 pruebas Kotlin y 139 pruebas dirigidas de FastAPI aprobadas. |
+
+## Hitos de Fase 9 — 10 puntos del proyecto
+
+| Hito | Peso | Estado | Evidencia requerida |
+|---|---:|---|---|
+| F9-01 — Verificación de la base de entrega | 2 % | Verificado | 419 pruebas y 32 subpruebas de FastAPI aprobadas. Android y Windows recompilados. 41 pruebas de Kotlin aprobadas y revisión de la base local completada. |
+| F9-02 — Cierre de brechas del alcance | 3 % | Verificado | [Ensayo aislado de Compose](../backend/app/ai/README.md#ensayo-integrado-de-fase-9) con historial sintético y cuenta de prueba. Reentrenamiento, publicación de 90 días y consulta de abastecimiento confirmados. [Semáforo con pruebas aprobadas](../apps/kotlin/README.md#consulta-de-recomendaciones). |
+| F9-03 — Reproducción de IA y escenarios de demostración | 2 % | Verificado | [Seis escenarios, comparación por horizonte y ensayo de inventario reproducido](../CRITERIOS_ACEPTACION.md#escenarios-reproducibles-de-la-fase-9). |
+| F9-04 — Documentación de entrega y demostración | 2 % | Verificado | [Guía y recorridos confirmados en Android y Windows](GUIA_ENTREGA_FASE_9.md#resultados-de-la-demostración), API saludable, dos compilaciones correctas, 42 pruebas Kotlin aprobadas y cinco cuentas activas verificadas en PostgreSQL. |
+| F9-05 — Aceptación final | 1 % | Pendiente | Resultados y evidencia por criterio, correcciones conocidas resueltas y aceptación de la entrega |
+
+PostgreSQL confirmó `0021_android_target` y las cinco cuentas activas para la demostración de CA-SEC-13: dos ADM, una COM, una ALM y una PRO. El servicio de Compose de RN-IA-04 se verificó con historial sintético y un administrador de prueba en una base independiente. Su configuración para inventario real requiere un CSV operativo revisado y una cuenta responsable designada.
+
+La suite completa ejecutó `pytest -q -p no:cacheprovider` en un contenedor temporal de Docker Compose, con el código actual de `backend` montado en solo lectura y esquemas temporales de PostgreSQL. Terminó en 9 min 8 s sin fallos. Se omitió una prueba que requiere credenciales y un emulador para enviar por Firebase. La entrega y la apertura en la app principal se verificaron [en la prueba en vivo de Fase 8](../apps/kotlin/README.md#avisos-push-en-la-app-principal-de-android). Pytest informó avisos sobre Starlette TestClient y la opción de caché deshabilitada.
+
+F9-03 verificó los 11 archivos del historial y aprobó 29 pruebas de simulación. Reprodujo el pronóstico de 90 días de P01, el informe de 36 series y el ensayo de inventario. Se confirmaron los seis resultados de demostración, con 12 pruebas y 3 subpruebas dirigidas para patrones, compras y entregas Android.
+
 ## Próximo trabajo
 
 El usuario confirmó catálogo y movimientos: dos entradas de 100, reintento sin duplicación, salida de 30 y rechazo de salida 250; saldo final 170, versión 3. También completó la práctica de compras: pedido `PEDIDO-DEMO-001` de 100 piezas, activación, recepción de 40, reintento con respuesta 200 sin duplicación y cancelación de las 60 pendientes. Compartió el pedido cerrado con saldo cancelado y el saldo final de 210 piezas, versión 4, sin cambio tras la cancelación. Es evidencia manual y no suma puntos ya acreditados.
 
-La Fase 5 concluyó con 43 pruebas, evaluación de 36 series y un pronóstico local versionado y reproducible. El siguiente bloque, sujeto a aprobación, es la Fase 6. Incluye conciliar demanda por día, mapearla a materiales y calcular faltantes proyectados.
+En `F8-PEDIDO-001` se verificaron el registro, la activación y la recepción de 4 piezas. El pedido tiene 6 piezas pendientes y el saldo físico de `TORNILLO-M6` pasó de 198 a 202. Una solicitud aprobada por otra cuenta cambió el plan de 3 a 4 tableros y elevó su requerimiento a 40 tornillos. Android recibió un reporte real por Firebase y abrió su detalle autenticado. En Fase 9 quedaron verificados la base de entrega, el ciclo programado de la IA y el recorrido de demostración. Queda la aceptación final.
 
 El aviso de deprecación del cliente HTTP de pruebas y los límites del entorno local quedan documentados; no se inventan garantías de producción.
 

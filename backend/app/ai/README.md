@@ -98,3 +98,62 @@ Desde `backend`, estos comandos reproducen la comprobación sobre el registro ge
 py -3.13 -B -m unittest discover -s tests/ai
 py -3.13 -B -m app.ai.registry forecast ../simulations/generated/historial-v1-semilla-20261125 ../simulations/generated/modelos-fase5 --series product/P01 --cutoff 2026-01-01 --horizon 90
 ```
+
+## Reentrenamiento dominical
+
+El servicio opcional de [compose.ai.yaml](../../../compose.ai.yaml) ejecuta el entrenamiento en un proceso independiente. `AI_SUNDAY_TIME` usa el formato `HH:MM` en `America/Mexico_City`, con **02:00** como valor técnico inicial. Un servicio iniciado después de esa hora puede procesar el domingo en curso. Los otros días espera al siguiente domingo.
+
+El directorio indicado por `AI_REVIEWED_HISTORY_DIR` contiene `observations.csv` y se monta en solo lectura. Un responsable debe revisar la procedencia de los datos antes de colocar el archivo en ese directorio. `product` registra demanda observada de productos. `direct` registra demanda directa de materiales, separada de la atribuida a fabricación por BOM. Las cantidades `observed` pueden ser cero. Las filas `missing` o `censored` dejan la cantidad vacía. `available_on` indica cuándo se conoció el dato y debe ser posterior al día observado. Usa el calendario y los códigos de serie del historial revisado. Conserva el inicio de cada serie para que el registro pueda reconocer sus versiones anteriores.
+
+```csv
+kind,series_code,unit,day,available_on,quality,observed_quantity
+product,TAB-01,pza,2026-11-30,2026-12-01,observed,15
+direct,CABLE-01,m,2026-11-30,2026-12-01,censored,
+```
+
+Se comparan los modelos propios y las referencias en dos cortes históricos para elegir un candidato. Un tercer corte posterior lo evalúa en los horizontes 7, 30, 60 y 90. Para activar un modelo nuevo, su error absoluto medio debe mejorar el de las referencias disponibles en ese tercer corte y su ajuste final debe poder emitir cantidades finitas y no negativas. Las series con evidencia insuficiente, sin observaciones nuevas desde su última versión válida o con un candidato fallido conservan el registro previo. En caso de interrupción, una ejecución posterior reconoce los archivos del corte ya escritos. PostgreSQL impide que dos trabajadores hagan el mismo trabajo a la vez y el volumen `ai_registry` conserva las versiones y el registro del domingo.
+
+Desde la raíz del repositorio, compila la imagen de la API antes de iniciar el servicio. Si usas la configuración de Firebase para los otros servicios, conserva también ese archivo de Compose en tus comandos habituales.
+
+```powershell
+$env:AI_REVIEWED_HISTORY_DIR = 'C:\ruta\al\historial-revisado'
+$env:AI_SUNDAY_TIME = '02:00'
+docker compose build api
+docker compose -f compose.yaml -f compose.ai.yaml up -d --no-deps ai-training
+docker compose -f compose.yaml -f compose.ai.yaml logs ai-training
+```
+
+El entrenamiento y el almacenamiento de versiones se verificaron en Docker. Una ejecución aislada con 370 observaciones sintéticas entrenó una regresión propia y cargó su artefacto para generar 90 días de pronóstico.
+
+## Publicación diaria
+
+El mismo trabajador puede generar y publicar un corte operativo de hasta 90 días. `AI_DAILY_TIME` usa hora de Ciudad de México y su valor técnico inicial es **06:00**, antes de la evaluación de abastecimiento de las 07:00. Para habilitar este trabajo se requiere `AI_PUBLISHER_USERNAME`, el nombre de una cuenta de Administración activa que se designa como responsable. La auditoría distingue la publicación automática mediante `replenishment.forecast.scheduled`.
+
+El trabajador lee las observaciones revisadas disponibles al corte y verifica que cada código, tipo de serie y unidad corresponda al catálogo activo. Conserva la publicación operativa existente para el mismo día y serie. Si la serie está incluida en el archivo y carece de datos utilizables, publica el estado **sin pronóstico confiable** con cantidades vacías. Una serie omitida en el archivo conserva su publicación anterior hasta que venza. Un archivo ausente deja el trabajo a la espera. Los datos de prácticas y simulación se mantienen fuera del directorio operativo.
+
+Cada ejecución guarda el corte en una transacción de PostgreSQL, junto con la auditoría. La publicación activa la cola existente de reevaluación de abastecimiento. Para habilitarla, establece estas variables antes de iniciar el servicio descrito en la sección anterior.
+
+```powershell
+$env:AI_DAILY_TIME = '06:00'
+$env:AI_PUBLISHER_USERNAME = 'cuenta_administradora_designada'
+```
+
+Se verificaron **64 pruebas y 18 subpruebas** en Docker con el código del repositorio en solo lectura. Las pruebas confirmaron el ciclo de entrenamiento y publicación de un modelo con huella, el cálculo de demanda por BOM más consumo directo en FastAPI, la separación de simulación, el reintento sin duplicados y la reversión del corte al fallar una serie. Los datos sintéticos se procesaron en esquemas temporales. El servicio local queda pendiente de configuración con un historial revisado y una cuenta responsable.
+
+### Ensayo integrado de Fase 9
+
+El 2 de diciembre de 2026 se levantó un proyecto de Compose independiente con API, PostgreSQL, registro de modelos y cuenta administrativa de prueba propios. Se montó un CSV sintético de 746 observaciones en solo lectura. El producto ficticio tenía demanda variable y su BOM consumía 8 tornillos por unidad. La serie directa del material tenía 5 piezas por día.
+
+| Comprobación | Resultado |
+|---|---|
+| Domingo 29 de noviembre a las 02:00, con reloj controlado | Se validó la regresión propia recursiva del producto. Antes de la hora no entrenó y un segundo intento devolvió `ya_ejecutado`. Para el material constante conservó la referencia. |
+| Publicación diaria del 2 de diciembre, con el reloj real de PostgreSQL | El servicio de Compose publicó dos series de 90 días y quedaron dos eventos de auditoría. El segundo intento devolvió `ya_publicado` para ambas series. |
+| Consulta autenticada de abastecimiento | En el primer día, FastAPI proyectó aproximadamente 294.27 tornillos de demanda: 36.16 tableros pronosticados multiplicados por 8, más 5 tornillos de consumo directo. La consulta de simulación no devolvió esas publicaciones. |
+
+Para reproducir las comprobaciones de agenda, publicación, trazabilidad y prioridades desde la raíz, con la imagen local de la API actualizada, usa:
+
+~~~powershell
+docker compose run --rm --no-deps api pytest -q -p no:cacheprovider tests/test_weekly_training.py tests/test_daily_publication.py tests/replenishment/test_recommendations.py
+~~~
+
+Pasaron 18 pruebas y 3 subpruebas. Pytest informó dos avisos, uno del cliente HTTP de pruebas de Starlette y otro de la caché deshabilitada. En la base local habitual siguieron registradas únicamente las dos publicaciones de simulación previas. El proyecto de ensayo se detuvo al terminar. Para usar el trabajador con inventario real se requiere el historial operativo revisado y una cuenta responsable designada.
