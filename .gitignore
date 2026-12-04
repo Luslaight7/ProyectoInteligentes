@@ -1,0 +1,54 @@
+# Configuración y secretos locales; permitir plantillas sin credenciales.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+!*.keystore.example
+firebase-notificaciones.json
+apps/kotlin/push-smoke/app/google-services.json
+apps/kotlin/androidApp/google-services.json
+
+# Python: entornos, cachés y resultados generados.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+
+# Kotlin / Gradle / Android.
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+# El wrapper es herramienta de proyecto y deberá poder versionarse.
+!gradle-wrapper.jar
+
+# Artefactos generados, logs y datos locales (no ignorar todo simulations/).
+dist/
+*.log
+simulations/generated/
+backend/artifacts/
+deploy/volumes/
+*.dump
+*.sqlite
+*.sqlite3
+
+# Archivos del sistema/editor.
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+inventario-lan.crt

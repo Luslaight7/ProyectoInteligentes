@@ -1,0 +1,18 @@
+{
+	admin off
+	auto_https disable_redirects
+	default_sni {$LAN_BIND_IP}
+	renew_interval 1m
+	skip_install_trust
+}
+
+https://{$LAN_BIND_IP}:8443 {
+	tls {
+		issuer internal {
+			lifetime 72h
+		}
+	}
+	@development path /docs /docs/* /redoc /redoc/* /openapi.json
+	respond @development 404
+	reverse_proxy api:8000
+}

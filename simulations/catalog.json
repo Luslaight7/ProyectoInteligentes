@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "seed": 20261125,
+  "start_on": "2024-01-01",
+  "end_on": "2025-12-31",
+  "materials": [
+    {"code":"M01","name":"Gabinete compacto","unit":"pza"},
+    {"code":"M02","name":"Gabinete mediano","unit":"pza"},
+    {"code":"M03","name":"Gabinete industrial","unit":"pza"},
+    {"code":"M04","name":"Riel DIN","unit":"m"},
+    {"code":"M05","name":"Canaleta ranurada","unit":"m"},
+    {"code":"M06","name":"Placa de montaje","unit":"pza"},
+    {"code":"M07","name":"Cable de potencia","unit":"m"},
+    {"code":"M08","name":"Cable de control","unit":"m"},
+    {"code":"M09","name":"Cable de tierra","unit":"m"},
+    {"code":"M10","name":"Barra de cobre","unit":"kg"},
+    {"code":"M11","name":"Terminal de anillo","unit":"pza"},
+    {"code":"M12","name":"Puntera para cable","unit":"pza"},
+    {"code":"M13","name":"Interruptor unipolar","unit":"pza"},
+    {"code":"M14","name":"Interruptor tripolar","unit":"pza"},
+    {"code":"M15","name":"Interruptor diferencial","unit":"pza"},
+    {"code":"M16","name":"Fusible","unit":"pza"},
+    {"code":"M17","name":"Portafusible","unit":"pza"},
+    {"code":"M18","name":"Protector de sobretensión","unit":"pza"},
+    {"code":"M19","name":"Contactor","unit":"pza"},
+    {"code":"M20","name":"Relé térmico","unit":"pza"},
+    {"code":"M21","name":"Fuente de 24 V","unit":"pza"},
+    {"code":"M22","name":"Relevador auxiliar","unit":"pza"},
+    {"code":"M23","name":"Pulsador","unit":"pza"},
+    {"code":"M24","name":"Piloto LED","unit":"pza"},
+    {"code":"M25","name":"Bornera","unit":"pza"},
+    {"code":"M26","name":"Bornera de tierra","unit":"pza"},
+    {"code":"M27","name":"Tornillo M6","unit":"pza"},
+    {"code":"M28","name":"Arandela M6","unit":"pza"},
+    {"code":"M29","name":"Prensaestopa","unit":"pza"},
+    {"code":"M30","name":"Etiqueta identificadora","unit":"pza"}
+  ],
+  "products": [
+    {
+      "code":"P01", "name":"Tablero de distribución compacto", "scenario":"stable",
+      "bom_versions":[
+        {"effective_on":"2024-01-01","lines":{"M01":"1","M04":"0.4","M05":"0.5","M07":"2","M09":"0.5","M13":"4","M15":"1","M25":"6","M27":"8","M30":"4"}},
+        {"effective_on":"2025-01-01","lines":{"M01":"1","M04":"0.4","M05":"0.5","M07":"2","M09":"0.5","M13":"4","M15":"1","M25":"6","M27":"10","M30":"4"}}
+      ]
+    },
+    {
+      "code":"P02", "name":"Tablero de control industrial", "scenario":"growth",
+      "bom_versions":[
+        {"effective_on":"2024-01-01","lines":{"M03":"1","M04":"1.2","M05":"1.5","M06":"1","M08":"5","M12":"12","M14":"1","M21":"1","M22":"3","M25":"10","M27":"12"}}
+      ]
+    },
+    {
+      "code":"P03", "name":"Arrancador de motor", "scenario":"decline",
+      "bom_versions":[
+        {"effective_on":"2024-01-01","lines":{"M02":"1","M04":"0.5","M07":"3","M11":"6","M14":"1","M19":"1","M20":"1","M23":"2","M24":"2","M27":"8"}}
+      ]
+    },
+    {
+      "code":"P04", "name":"Caja de protección contra sobretensión", "scenario":"seasonal",
+      "bom_versions":[
+        {"effective_on":"2024-01-01","lines":{"M01":"1","M04":"0.3","M09":"1","M10":"0.2","M16":"3","M17":"3","M18":"1","M26":"2","M28":"4","M29":"2"}}
+      ]
+    },
+    {
+      "code":"P05", "name":"Módulo de mando y señalización", "scenario":"spikes",
+      "bom_versions":[
+        {"effective_on":"2024-01-01","lines":{"M02":"1","M05":"0.5","M08":"2","M12":"8","M21":"1","M22":"2","M23":"3","M24":"3","M29":"2","M30":"6"}}
+      ]
+    },
+    {
+      "code":"P06", "name":"Caja de conexiones para campo", "scenario":"intermittent",
+      "bom_versions":[
+        {"effective_on":"2024-01-01","lines":{"M01":"1","M04":"0.3","M09":"0.6","M11":"4","M25":"8","M26":"2","M27":"6","M28":"6","M29":"4","M30":"4"}}
+      ]
+    }
+  ]
+}

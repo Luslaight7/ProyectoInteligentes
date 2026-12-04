@@ -1,0 +1,11 @@
+services:
+  notifications:
+    environment:
+      FCM_PROJECT: ${FCM_PROJECT:?Indica el ID o número del proyecto Firebase}
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/firebase_service_account
+    secrets:
+      - firebase_service_account
+
+secrets:
+  firebase_service_account:
+    file: ${FCM_CREDENTIALS_FILE:?Indica la ruta local del JSON de la cuenta de servicio}
