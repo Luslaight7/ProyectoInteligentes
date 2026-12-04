@@ -98,19 +98,22 @@ internal fun PurchaseOrdersScreen(
                 Text(if (hasPendingRegistration) "Revisar pedido por confirmar" else "Registrar pedido externo")
             }
         }
-        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),
-            label = { Text("Buscar por referencia o proveedor") }, singleLine = true)
         val list = orders
         when {
             error != null -> ErrorMessage(error)
             list == null -> Text("Cargando pedidos…")
             list.isEmpty() -> Text("Todavía no hay pedidos externos registrados.")
             else -> {
+                OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),
+                    label = { Text("Buscar por referencia o proveedor") }, singleLine = true)
                 val query = search.trim()
                 val matches = list.filter {
                     it.reference.contains(query, ignoreCase = true) || it.supplierName.contains(query, ignoreCase = true)
                 }
-                if (matches.isEmpty()) Text("No hay pedidos que coincidan con tu búsqueda.")
+                if (matches.isEmpty()) {
+                    Text("No hay pedidos que coincidan con tu búsqueda.")
+                    return@Column
+                }
                 LazyColumn(
                     Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

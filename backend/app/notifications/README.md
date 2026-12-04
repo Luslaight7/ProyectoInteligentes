@@ -24,6 +24,8 @@ Con autorización se aplicó `0018_risk_incidents` al entorno local. Alembic inf
 
 ## Evaluación y reportes programados
 
+Los faltantes notificados en una misma evaluación forman un aviso de bandeja y una entrega Android por instalación elegible. Cada incidente y evento individual conserva su historial. Al abrir el aviso agrupado se muestran los números de parte por prioridad actual, junto con la fecha y cantidad de faltante que originaron el aviso.
+
 El servicio `notifications` de Compose espera a que la API haya aplicado las migraciones y consulta el calendario cada 30 segundos mediante `python -m app.notifications --watch`. Usa la zona `America/Mexico_City`. La evaluación diaria queda habilitada desde las 07:00 y el reporte agrupado desde las 10:00 los martes y jueves. Si el servicio arranca tarde, ejecuta los horarios pendientes del mismo día. Los reportes históricos permanecen asociados al corte que los generó.
 
 La migración `0019_notification_schedule` registra cada horario una sola vez por fecha local y tipo. Los cambios confirmados de stock, producción, compras, configuración, historial y pronósticos operativos dejan una solicitud de reevaluación en la misma transacción. El programador procesa juntas las solicitudes que ya encontró al comenzar el corte. Un fallo conserva el trabajo pendiente para reintentar. Las publicaciones de simulación no disparan evaluaciones operativas.

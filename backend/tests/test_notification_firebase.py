@@ -37,6 +37,19 @@ def test_targets_private_android_installation_with_opaque_inbox_reference(kind, 
             "accepted", provider_message_id="projects/inventario-demo/messages/test")
 
 
+def test_grouped_notification_contains_the_count_and_no_material_identifiers():
+    def inspect(request):
+        message = json.loads(request.content)["message"]
+        assert message["data"] == {
+            "kind": "risk_group", "notice_id": str(ARGS["notice_id"]), "material_count": "7",
+        }
+        assert message["android"]["notification"]["body"] == "7 materiales con riesgo de faltante"
+        return httpx.Response(200, json={"name": "projects/inventario-demo/messages/test"})
+
+    with httpx.Client(transport=httpx.MockTransport(inspect)) as client:
+        assert send_android(client, **ARGS, kind="risk_group", material_count=7, target_type="token").status == "accepted"
+
+
 @pytest.mark.parametrize("code, body, expected", [
     (429, {}, PushResult("retryable", retry_after="120")),
     (503, {}, PushResult("retryable", retry_after="120")),

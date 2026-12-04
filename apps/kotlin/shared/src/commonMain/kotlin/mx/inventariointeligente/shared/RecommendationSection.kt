@@ -1,11 +1,13 @@
 package mx.inventariointeligente.shared
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role as SemanticRole
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -76,12 +79,15 @@ internal fun RecommendationSection(
 
 @Composable
 internal fun RecommendationDetails(recommendation: Recommendation, localDay: String? = null) {
+    PriorityIndicator(recommendation.displayPriority)
     Text(recommendation.status.label, fontWeight = FontWeight.SemiBold)
     Text(recommendation.quantityLabel)
     Text(recommendation.lead.label)
     localDay?.let { Text("Fecha del cálculo · $it", style = MaterialTheme.typography.body2) }
-    PriorityIndicator(recommendation.displayPriority)
     recommendation.purchaseDeadline?.let { Text("Fecha límite sugerida · $it") }
+    recommendation.firstShortage?.let { Text("Primer faltante previsto · $it") }
+    recommendation.arrivalOn?.takeIf { recommendation.purchaseDeadline != null }
+        ?.let { Text("Llegada estimada · $it") }
     val uncovered = recommendation.uncoveredDays
     if (uncovered != null && uncovered > 0) {
         Text(if (uncovered == 1) "1 día de cobertura fuera del horizonte"
@@ -94,22 +100,43 @@ internal fun RecommendationDetails(recommendation: Recommendation, localDay: Str
     }
 }
 
+internal data class MaterialRecommendation(
+    val recommendation: Recommendation,
+    val name: String,
+    val sku: String,
+    val physicalStock: String? = null,
+)
+
+internal fun groupMaterialRecommendations(rows: List<MaterialRecommendation>) =
+    rows.sortedWith(compareBy<MaterialRecommendation> { it.recommendation.displayPriority.ordinal }
+        .thenBy { it.recommendation.purchaseDeadline }.thenBy { it.sku })
+        .groupBy {
+            val priority = it.recommendation.displayPriority
+            if (priority == RecommendationPriority.NOT_NEEDED) RecommendationPriority.UNKNOWN else priority
+        }
+
 @Composable
-private fun PriorityIndicator(priority: RecommendationPriority) {
+internal fun PriorityIndicator(
+    priority: RecommendationPriority,
+    label: String = priority.label,
+    onClick: (() -> Unit)? = null,
+) {
     val (accent, background) = when (priority) {
         RecommendationPriority.HIGH -> Color(0xFF981B1B) to Color(0xFFFCE8E6)
         RecommendationPriority.MEDIUM -> Color(0xFF614900) to Color(0xFFFFEAB0)
         RecommendationPriority.PREVENTIVE -> Color(0xFF176138) to Color(0xFFE0F4E7)
         RecommendationPriority.UNKNOWN, RecommendationPriority.NOT_NEEDED -> Color(0xFF415257) to Color(0xFFE9EFEE)
     }
-    Surface(shape = RoundedCornerShape(12.dp), color = background, contentColor = accent) {
+    val modifier = if (onClick == null) Modifier else Modifier
+        .fillMaxWidth().heightIn(min = 48.dp).clickable(role = SemanticRole.Button, onClick = onClick)
+    Surface(modifier, shape = RoundedCornerShape(12.dp), color = background, contentColor = accent) {
         Row(
             Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(10.dp).background(accent, CircleShape))
-            Text(priority.label, style = MaterialTheme.typography.body2, fontWeight = FontWeight.SemiBold)
+            Text(label, style = MaterialTheme.typography.body2, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -52,6 +52,13 @@ class RiskAlertDelivery(Base):
     recipient_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True, index=True)
 
 
+class RiskAlertGroupMember(Base):
+    __tablename__ = "risk_alert_group_members"
+
+    event_id: Mapped[UUID] = mapped_column(ForeignKey("risk_incident_events.id"), primary_key=True)
+    group_id: Mapped[UUID] = mapped_column(index=True)
+
+
 class NotificationRun(Base):
     __tablename__ = "notification_runs"
     __table_args__ = (

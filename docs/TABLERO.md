@@ -1,6 +1,6 @@
 # Tablero y avance verificable
 
-Actualizado el **2 de diciembre de 2026**. **Fases 0 a 8 verificadas. Fase 9 autorizada y en curso.** Los estados son Pendiente, En curso y Verificado. Cerrar una fase requiere cumplir sus hitos y revisar sus resultados.
+Actualizado el **3 de diciembre de 2026**. **Fases 0 a 9 verificadas. El usuario aprobó la entrega del alcance acordado de la V1.** Los estados son Pendiente, En curso y Verificado. Cerrar una fase requiere cumplir sus hitos y revisar sus resultados.
 
 ## Método de cálculo
 
@@ -19,8 +19,8 @@ Avance total = suma de puntos porcentuales de hitos terminados y verificados. Ca
 | 6 — Abastecimiento | 10 % | Verificado (completada) | 10 % |
 | 7 — Notificaciones | 5 % | Verificado (completada) | 5 % |
 | 8 — Android y escritorio | 10 % | Verificado (completada) | 10 % |
-| 9 — Integración, pruebas y entrega | 10 % | En curso | 9 % |
-| **Total** | **100 %** | **En desarrollo** | **99 %** |
+| 9 — Integración, pruebas y entrega | 10 % | Verificado (completada) | 10 % |
+| **Total** | **100 %** | **Completado** | **100 %** |
 
 ## Hitos de Fase 0
 
@@ -32,7 +32,7 @@ Avance total = suma de puntos porcentuales de hitos terminados y verificados. Ca
 | F0-04 — Git/Python comprobados e inventario de herramientas documentado | 1 % | Verificado | [Entorno](ENTORNO_DESARROLLO.md) |
 | F0-05 — WSL 2, Docker y Compose disponibles; prueba básica de contenedor | 1 % | Verificado | Evidencia aportada por el usuario: WSL 3.0.5.0/predeterminado 2, Docker Desktop 4.99.0, Engine 29.9.3, Compose v5.7.0 y hello-world exitoso |
 
-**Fases 0 a 8 al 100 %. Fase 9 al 90 %. Avance total del proyecto del 99 %.**
+**Fases 0 a 9 al 100 %. Avance total del proyecto del 100 % para el alcance acordado de la V1.**
 
 ## Hitos de Fase 1 — 10 puntos del proyecto
 
@@ -124,7 +124,7 @@ Desglose fijado al iniciar la fase autorizada. No incluye IA, simulación, abast
 | F9-02 — Cierre de brechas del alcance | 3 % | Verificado | [Ensayo aislado de Compose](../backend/app/ai/README.md#ensayo-integrado-de-fase-9) con historial sintético y cuenta de prueba. Reentrenamiento, publicación de 90 días y consulta de abastecimiento confirmados. [Semáforo con pruebas aprobadas](../apps/kotlin/README.md#consulta-de-recomendaciones). |
 | F9-03 — Reproducción de IA y escenarios de demostración | 2 % | Verificado | [Seis escenarios, comparación por horizonte y ensayo de inventario reproducido](../CRITERIOS_ACEPTACION.md#escenarios-reproducibles-de-la-fase-9). |
 | F9-04 — Documentación de entrega y demostración | 2 % | Verificado | [Guía y recorridos confirmados en Android y Windows](GUIA_ENTREGA_FASE_9.md#resultados-de-la-demostración), API saludable, dos compilaciones correctas, 42 pruebas Kotlin aprobadas y cinco cuentas activas verificadas en PostgreSQL. |
-| F9-05 — Aceptación final | 1 % | Pendiente | Resultados y evidencia por criterio, correcciones conocidas resueltas y aceptación de la entrega |
+| F9-05 — Aceptación final | 1 % | Verificado | [Resultados por alcance y aprobación del 3 de diciembre de 2026](../CRITERIOS_ACEPTACION.md#evidencia-para-la-aceptación-final). |
 
 PostgreSQL confirmó `0021_android_target` y las cinco cuentas activas para la demostración de CA-SEC-13: dos ADM, una COM, una ALM y una PRO. El servicio de Compose de RN-IA-04 se verificó con historial sintético y un administrador de prueba en una base independiente. Su configuración para inventario real requiere un CSV operativo revisado y una cuenta responsable designada.
 
@@ -132,12 +132,37 @@ La suite completa ejecutó `pytest -q -p no:cacheprovider` en un contenedor temp
 
 F9-03 verificó los 11 archivos del historial y aprobó 29 pruebas de simulación. Reprodujo el pronóstico de 90 días de P01, el informe de 36 series y el ensayo de inventario. Se confirmaron los seis resultados de demostración, con 12 pruebas y 3 subpruebas dirigidas para patrones, compras y entregas Android.
 
-## Próximo trabajo
+## Integración LAN y empaquetado 1.0.0
+
+Este avance corresponde a la entrega instalable en red local. Cada tramo se acredita al verificar su resultado.
+
+| Fase | Peso | Acumulado al cerrar | Estado |
+|---|---:|---:|---|
+| 0. Diagnóstico y plan | 10 % | 10 % | Completada. Se eligió iniciar el servidor al iniciar sesión en Windows. |
+| 1. Conexión por LAN y configuración en ambas aplicaciones | 25 % | 35 % | Verificada el 3 de diciembre de 2026. HTTPS respondió en el servidor principal, pasaron 50 pruebas Kotlin, el emulador Android guardó la dirección y se confirmó el acceso desde Windows y la persistencia al reabrir la app. Las pruebas con dispositivos físicos externos se realizan en la Fase 4. |
+| 2. Arranque autónomo, respaldo y recuperación | 25 % | 60 % | Verificada el 3 de diciembre de 2026. Se comprobó el panel, se detuvieron los servicios y el acceso de inicio los recuperó por HTTPS con los mismos saldos. El proceso de IA completó la publicación diaria. El respaldo restauró 9 materiales en un PostgreSQL temporal. La prueba de reiniciar Windows completo queda para la Fase 4. |
+| 3. Instalador de Windows y APK firmado | 20 % | 80 % | Verificada el 3 de diciembre de 2026. EXE 1.0.0 generado con WiX 3.14.1. Se abrió la imagen de la aplicación y se comprobó que cargó su Java incluido. APK 1.0.0 firmado y verificado con apksigner. Ambos se entregan con huellas SHA-256. |
+| 4. Pruebas y entrega final | 20 % | 100 % | Cerrada el 4 de diciembre de 2026 con el alcance aprobado por el usuario. Pruebas verificadas con Windows instalado en el equipo servidor y Android en el emulador de aceptación. |
+
+| Prueba final | Evidencia |
+|---|---|
+| 1 de 6. Paquetes, HTTPS y regresión de backend | Coinciden las huellas del EXE y APK. La suite aislada aprobó 431 pruebas y 32 subpruebas, con una prueba push omitida que se verificó por separado. Se corrigió el vencimiento del certificado del servidor y se comprobó la renovación automática en un proxy local temporal usando la misma autoridad de ese ensayo. El acceso principal devuelve 200 en salud y 401 en una ruta protegida sin sesión. |
+| 2 de 6. APK en Android | Verificada en el emulador limpio `Inventario_Aceptacion` el 4 de diciembre de 2026. Se instaló el APK firmado 1.0.0, se guardó la dirección HTTPS y se confirmó el inicio de sesión al consultar TORNILLO-M6. |
+| 3 de 6. EXE en Windows sin herramientas de desarrollo | Instalado en el equipo servidor. El acceso directo abrió la versión 1.0.0 con el Java del paquete. |
+| 4 de 6. Uso simultáneo y consulta de abastecimiento | Verificada el 4 de diciembre de 2026 en Windows instalado y en el APK firmado del emulador. El usuario confirmó 202 piezas de TORNILLO-M6, los mismos conteos del semáforo (3 rojas, 2 amarillas, 2 verdes y 2 grises) y la coincidencia de la cantidad sugerida y fecha límite del mismo número de parte en rojo. La base principal contiene 8 publicaciones operativas. |
+| 5 de 6. Operación local sin Internet | Verificada el 4 de diciembre de 2026 con reglas temporales por programa en Windows. Docker dejó de alcanzar Internet y el emulador no recibió respuesta HTTP pública. La API y PostgreSQL siguieron accesibles por HTTPS en la LAN. El usuario confirmó que ambas apps actualizaron existencias (202 piezas) y el semáforo. Se verificó la retirada de las reglas y la recuperación de la salida a Internet. |
+| 6 de 6. Reinicio completo de Windows | Verificada el 4 de diciembre de 2026. Windows inició de nuevo a las 01:18. Tras iniciar sesión, los cinco servicios estaban activos sin pulsar Iniciar, HTTPS y PostgreSQL respondieron y el certificado público conservó su huella. TORNILLO-M6 conservó 202 piezas y la versión 15 del saldo. La app instalada abrió desde su acceso directo. |
+
+El 4 de diciembre de 2026, con autorización del usuario, Firebase aceptó un único envío al APK firmado de `Inventario_Aceptacion`. El aviso agrupado existente de **7 materiales con riesgo de faltante** apareció en la bandeja de Android. Al tocarlo se abrió su detalle autenticado con el semáforo de prioridades. La verificación no creó un incidente ni modificó existencias.
+
+El usuario autorizó omitir las pruebas de instalación en una segunda PC y en un dispositivo Android físico. La aceptación de la versión 1.0.0 cubre el equipo servidor de Windows y el emulador de aceptación. La compatibilidad en equipos físicos adicionales queda fuera de la verificación realizada.
+
+## Evidencia de los recorridos de práctica
 
 El usuario confirmó catálogo y movimientos: dos entradas de 100, reintento sin duplicación, salida de 30 y rechazo de salida 250; saldo final 170, versión 3. También completó la práctica de compras: pedido `PEDIDO-DEMO-001` de 100 piezas, activación, recepción de 40, reintento con respuesta 200 sin duplicación y cancelación de las 60 pendientes. Compartió el pedido cerrado con saldo cancelado y el saldo final de 210 piezas, versión 4, sin cambio tras la cancelación. Es evidencia manual y no suma puntos ya acreditados.
 
-En `F8-PEDIDO-001` se verificaron el registro, la activación y la recepción de 4 piezas. El pedido tiene 6 piezas pendientes y el saldo físico de `TORNILLO-M6` pasó de 198 a 202. Una solicitud aprobada por otra cuenta cambió el plan de 3 a 4 tableros y elevó su requerimiento a 40 tornillos. Android recibió un reporte real por Firebase y abrió su detalle autenticado. En Fase 9 quedaron verificados la base de entrega, el ciclo programado de la IA y el recorrido de demostración. Queda la aceptación final.
+En `F8-PEDIDO-001` se verificaron el registro, la activación y la recepción de 4 piezas. El pedido tiene 6 piezas pendientes y el saldo físico de `TORNILLO-M6` pasó de 198 a 202. Una solicitud aprobada por otra cuenta cambió el plan de 3 a 4 tableros y elevó su requerimiento a 40 tornillos. Android recibió un reporte real por Firebase y abrió su detalle autenticado. En Fase 9 quedaron verificados la base de entrega, el ciclo programado de la IA y el recorrido de demostración.
 
 El aviso de deprecación del cliente HTTP de pruebas y los límites del entorno local quedan documentados; no se inventan garantías de producción.
 
-No hay commits ni pushes realizados por esta entrega.
+El código y la guía de ejecución de la versión aceptada se publicaron en el commit `c024c70` de la rama `deploy/backend`.

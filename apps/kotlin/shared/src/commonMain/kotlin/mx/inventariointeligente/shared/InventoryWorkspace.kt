@@ -57,11 +57,14 @@ internal fun InventoryWorkspace(
     var reload by remember(session) { mutableStateOf(0) }
     var search by remember(session) { mutableStateOf("") }
     var browsingOrders by remember(session) { mutableStateOf(false) }
+    var browsingReplenishment by remember(session) { mutableStateOf(false) }
+    var browsingReports by remember(session) { mutableStateOf(false) }
     var browsingProduction by remember(session) { mutableStateOf(false) }
     var browsingInbox by remember(session) { mutableStateOf(false) }
     var inboxTarget by remember(session) { mutableStateOf<InboxTarget?>(null) }
     var inboxAccessError by remember(session) { mutableStateOf<String?>(null) }
     var registeringOrder by remember(session) { mutableStateOf(false) }
+    var creatingMaterial by remember(session) { mutableStateOf(false) }
     val role = session.profile.role
     val userId = session.profile.id
 
@@ -69,10 +72,14 @@ internal fun InventoryWorkspace(
         if (pushNotice == null) return@LaunchedEffect
         if (role.canReadInbox) {
             registeringOrder = false
+            creatingMaterial = false
             browsingOrders = false
+            val report = pushNotice.target.kind == InboxKind.REPORT
+            browsingReplenishment = report
+            browsingReports = report
             browsingProduction = false
             selectedId = null
-            browsingInbox = true
+            browsingInbox = !report
             inboxTarget = pushNotice.target
         } else {
             inboxAccessError = "La cuenta actual no tiene acceso a la bandeja de avisos."
@@ -115,7 +122,16 @@ internal fun InventoryWorkspace(
                 ErrorMessage(inboxAccessError)
 
                 val materialId = selectedId
-                if (registeringOrder && role.canManagePurchaseOrders) {
+                if (creatingMaterial && role == Role.ADM) {
+                    MaterialCreateScreen(api, session, onSessionExpired,
+                        onCreated = { id ->
+                            search = ""
+                            creatingMaterial = false
+                            selectedId = id
+                            reload++
+                        },
+                        onBack = { creatingMaterial = false })
+                } else if (registeringOrder && role.canManagePurchaseOrders) {
                     PurchaseOrderScreen(
                         api, session, balances.orEmpty().filter { it.isActive },
                         pending = pendingOrders[userId],
@@ -148,9 +164,26 @@ internal fun InventoryWorkspace(
                         onSessionExpired = onSessionExpired,
                         onBack = { browsingOrders = false },
                     )
+                } else if (browsingReplenishment) {
+                    if (browsingReports && role.canReadInbox) {
+                        InboxScreen(
+                            api, session, InboxKind.REPORT, balances.orEmpty(),
+                            selected = inboxTarget,
+                            onSelected = { inboxTarget = it },
+                            pushControls = null,
+                            onSessionExpired = onSessionExpired,
+                            onBack = { browsingReports = false },
+                        )
+                    } else {
+                        ReplenishmentScreen(api, session, onSessionExpired,
+                            onBack = { browsingReplenishment = false },
+                            onOpenReportHistory = if (role.canReadInbox) {
+                                { inboxTarget = null; browsingReports = true }
+                            } else null)
+                    }
                 } else if (browsingInbox && role.canReadInbox) {
                     InboxScreen(
-                        api, session, balances.orEmpty(),
+                        api, session, InboxKind.RISK, balances.orEmpty(),
                         selected = inboxTarget,
                         onSelected = { inboxTarget = it },
                         pushControls = pushControls,
@@ -204,10 +237,14 @@ internal fun InventoryWorkspace(
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (role == Role.ADM) {
+                            OutlinedButton(onClick = { creatingMaterial = true }) { Text("Nuevo material") }
+                        }
                         if (role.canReadPurchaseOrders) {
                             OutlinedButton(onClick = { browsingOrders = true }) { Text("Pedidos externos") }
                         }
                         OutlinedButton(onClick = { browsingProduction = true }) { Text("Producción") }
+                        OutlinedButton(onClick = { browsingReplenishment = true }) { Text("Abastecimiento") }
                         if (role.canReadInbox) {
                             OutlinedButton(onClick = { browsingInbox = true }) { Text("Avisos") }
                         }

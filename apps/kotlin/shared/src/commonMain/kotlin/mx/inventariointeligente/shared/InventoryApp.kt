@@ -1,5 +1,6 @@
 package mx.inventariointeligente.shared
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Button
+import androidx.compose.material.IconButton
+import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Surface
@@ -33,13 +37,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -48,7 +59,7 @@ import kotlinx.coroutines.launch
 private val Ink = Color(0xFF102E32)
 private val Page = Color(0xFFF0F5F2)
 private val Accent = Color(0xFF006453)
-private val Colors = lightColors(primary = Accent, background = Page, onBackground = Ink, onSurface = Ink)
+internal val InventoryColors = lightColors(primary = Accent, background = Page, onBackground = Ink, onSurface = Ink)
 private val usernameFormat = Regex("^[a-z][a-z0-9_]{2,31}$")
 
 @Composable
@@ -57,6 +68,7 @@ fun InventoryApp(
     pushNotice: PushNoticeLink? = null,
     onPushNoticeHandled: () -> Unit = {},
     androidPush: (@Composable (ActiveSession) -> AndroidPushControls)? = null,
+    serverSettings: @Composable (Boolean) -> Unit = {},
 ) {
     var session by remember(api) { mutableStateOf<ActiveSession?>(null) }
     val pendingMovements = remember(api) { mutableStateMapOf<Pair<String, String>, PendingStockMovement>() }
@@ -79,7 +91,7 @@ fun InventoryApp(
         }
     }
 
-    MaterialTheme(colors = Colors) {
+    MaterialTheme(colors = InventoryColors) {
         if (current != null) {
             val pushControls = if (current.profile.role.canReadInbox) androidPush?.invoke(current) else null
             InventoryWorkspace(
@@ -153,6 +165,7 @@ fun InventoryApp(
                                 }
                             }
                         }
+                        serverSettings(busy)
                     }
                 }
             }
@@ -169,6 +182,7 @@ private fun ProductTitle() {
 private fun LoginForm(busy: Boolean, serverError: String?, submit: (String, String) -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var validation by remember { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
 
@@ -183,6 +197,7 @@ private fun LoginForm(busy: Boolean, serverError: String?, submit: (String, Stri
         if (validation == null) {
             val entered = password
             password = ""
+            passwordVisible = false
             focus.clearFocus()
             submit(name, entered)
         }
@@ -197,7 +212,33 @@ private fun LoginForm(busy: Boolean, serverError: String?, submit: (String, Stri
     OutlinedTextField(
         password, { password = it.take(128); validation = null }, Modifier.fillMaxWidth(),
         label = { Text("Contraseña") }, singleLine = true, enabled = !busy,
-        visualTransformation = PasswordVisualTransformation(),
+        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+        trailingIcon = {
+            val label = if (passwordVisible) "Ocultar contraseña" else "Mostrar contraseña"
+            val color = LocalContentColor.current
+            IconButton(
+                onClick = { passwordVisible = !passwordVisible },
+                enabled = !busy,
+                modifier = Modifier.semantics { contentDescription = label },
+            ) {
+                Canvas(Modifier.size(24.dp)) {
+                    val unit = size.width / 24f
+                    val stroke = 1.6f * unit
+                    val outline = Path().apply {
+                        moveTo(2 * unit, 12 * unit)
+                        quadraticTo(12 * unit, 0f, 22 * unit, 12 * unit)
+                        quadraticTo(12 * unit, 24 * unit, 2 * unit, 12 * unit)
+                        close()
+                    }
+                    drawPath(outline, color, style = Stroke(stroke))
+                    drawCircle(color, radius = 3 * unit, style = Stroke(stroke))
+                    if (passwordVisible) {
+                        drawLine(color, Offset(4 * unit, 4 * unit), Offset(20 * unit, 20 * unit),
+                            strokeWidth = stroke, cap = StrokeCap.Round)
+                    }
+                }
+            }
+        },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { signIn() }),
     )

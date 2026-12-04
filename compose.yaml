@@ -9,6 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta primero deploy/init-local.ps1}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 3s
@@ -19,6 +20,7 @@ services:
   api:
     build: ./backend
     image: inventario-inteligente-api:latest
+    restart: unless-stopped
     environment: &api_environment
       POSTGRES_HOST: db
       POSTGRES_DB: ${POSTGRES_DB:-inventario}

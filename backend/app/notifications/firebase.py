@@ -8,12 +8,13 @@ from uuid import UUID
 import httpx
 from pydantic import SecretStr
 
-PushKind = Literal["risk", "report"]
+PushKind = Literal["risk", "risk_group", "report"]
 TargetType = Literal["fid", "token"]
 PushStatus = Literal["accepted", "unregistered", "retryable", "rejected", "uncertain"]
 
 MESSAGES: dict[PushKind, str] = {
     "risk": "Hay un aviso de abastecimiento. Abre la aplicación para consultarlo.",
+    "risk_group": "Hay materiales con riesgo de faltante. Abre la aplicación para consultarlos.",
     "report": "Tu reporte de abastecimiento está disponible en la aplicación.",
 }
 
@@ -34,7 +35,8 @@ def fcm_error_code(payload: dict) -> str | None:
 
 
 def send_android(client: httpx.Client, *, project_id: str, access_token: SecretStr, installation_id: str,
-                 notice_id: UUID, kind: PushKind, ttl_seconds: int = 3600, target_type: TargetType = "fid") -> PushResult:
+                 notice_id: UUID, kind: PushKind, ttl_seconds: int = 3600, target_type: TargetType = "fid",
+                 material_count: int | None = None) -> PushResult:
     url = f"https://fcm.googleapis.com/v1/projects/{quote(project_id, safe='')}/messages:send"
     notification = {
         "title": "Inventario Inteligente",
@@ -47,6 +49,9 @@ def send_android(client: httpx.Client, *, project_id: str, access_token: SecretS
         target_type: installation_id,
         "data": {"kind": kind, "notice_id": str(notice_id)},
     }
+    if kind == "risk_group" and material_count is not None and material_count > 1:
+        notification["body"] = f"{material_count} materiales con riesgo de faltante"
+        message["data"]["material_count"] = str(material_count)
     if target_type == "token":
         message["android"] = {
             "ttl": f"{ttl_seconds}s",

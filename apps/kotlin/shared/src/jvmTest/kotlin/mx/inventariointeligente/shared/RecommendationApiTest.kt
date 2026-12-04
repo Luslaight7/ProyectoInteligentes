@@ -59,6 +59,49 @@ class RecommendationApiTest {
     }
 
     @Test
+    fun groupsAllUrgentMaterialsFirstAndOrdersThemByDeadline() = runBlocking {
+        val api = AuthApi("http://inventory.test", HttpClient(MockEngine { respond(snapshot("calculable", "30")) }))
+        try {
+            val base = api.getRecommendation(session, materialId).recommendation
+            val rows = listOf(
+                MaterialRecommendation(base.copy(materialId = "media", priority = "Media"), "Terminal", "TER"),
+                MaterialRecommendation(base.copy(materialId = "verde-a", priority = "Preventiva"), "Tuerca", "TUE"),
+                MaterialRecommendation(base.copy(materialId = "verde-b", priority = "Preventiva"), "Abrazadera", "ABR"),
+                MaterialRecommendation(base.copy(materialId = "urgente-hoy", priority = "Alta",
+                    purchaseDeadline = "2026-12-03"), "Tornillo", "TOR"),
+                MaterialRecommendation(base.copy(materialId = "urgente-vencida", priority = "Alta",
+                    purchaseDeadline = "2026-12-02"), "Conector", "CON"),
+                MaterialRecommendation(base.copy(materialId = "urgente-amarre", priority = "Alta",
+                    purchaseDeadline = "2026-12-03"), "Amarre", "AMA"),
+            )
+            val groups = groupMaterialRecommendations(rows)
+            assertEquals(listOf(RecommendationPriority.HIGH, RecommendationPriority.MEDIUM,
+                RecommendationPriority.PREVENTIVE), groups.keys.toList())
+            assertEquals(listOf("CON", "AMA", "TOR"), groups.getValue(RecommendationPriority.HIGH).map { it.sku })
+            assertEquals(listOf("ABR", "TUE"), groups.getValue(RecommendationPriority.PREVENTIVE).map { it.sku })
+            assertEquals("urgente-vencida", groups.getValue(RecommendationPriority.HIGH).first().recommendation.materialId)
+        } finally {
+            api.close()
+        }
+    }
+
+    @Test
+    fun openingTheSemaphoreRequestsAllOperationalMaterials() = runBlocking {
+        val api = AuthApi("http://inventory.test", HttpClient(MockEngine { request ->
+            assertEquals("/replenishment/recommendations", request.url.encodedPath)
+            assertEquals(null, request.url.parameters["material_id"])
+            assertEquals("operational", request.url.parameters["forecast_source"])
+            respond(snapshot("calculable", "30"))
+        }))
+        try {
+            val result = api.listRecommendations(session)
+            assertEquals(materialId, result.recommendations.single().materialId)
+        } finally {
+            api.close()
+        }
+    }
+
+    @Test
     fun missingQuantityStaysUnknownAndDecimalQuantityKeepsItsPrecision() = runBlocking {
         val api = AuthApi("http://inventory.test", HttpClient(MockEngine {
             respond(snapshot("not_calculable", null))

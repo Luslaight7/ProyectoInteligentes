@@ -62,16 +62,19 @@ private class LoginResponse(
 
 class AuthApi(
     baseUrl: String,
-    private val client: HttpClient = HttpClient {
-        followRedirects = false
-        install(HttpTimeout) {
-            requestTimeoutMillis = 8_000
-            connectTimeoutMillis = 5_000
-        }
-    },
+    private val client: HttpClient = inventoryHttpClient(),
 ) {
     private val root = baseUrl.trimEnd('/')
     private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun checkHealth(): Unit = translateErrors {
+        val response = client.get("$root/health")
+        accepted(response)
+        val health = json.decodeFromString<ServerHealth>(response.bodyAsText())
+        if (health.status != "ok" || health.database != "ok") {
+            throw AuthFailure("El servidor todavía no está listo. Intenta de nuevo.")
+        }
+    }
 
     suspend fun login(username: String, password: String): ActiveSession = translateErrors {
         val response = client.post("$root/auth/login") {
@@ -96,6 +99,22 @@ class AuthApi(
 
     internal suspend fun listBalances(session: ActiveSession): List<MaterialBalance> = translateErrors {
         readPages<MaterialBalance>(session, "inventory/balances").distinctBy { it.materialId }
+    }
+
+    internal suspend fun createMaterial(session: ActiveSession, input: MaterialCreateInput): String = translateErrors {
+        val response = client.post("$root/materials") {
+            bearerAuth(session.accessToken)
+            contentType(ContentType.Application.Json)
+            setBody(json.encodeToString(input))
+        }
+        when (response.status) {
+            HttpStatusCode.Conflict ->
+                throw AuthFailure("Ya existe un material con ese número de parte. Puedes buscarlo en Materiales.")
+            HttpStatusCode.UnprocessableEntity ->
+                throw AuthFailure("Revisa el número de parte, el nombre y la unidad.")
+            else -> accepted(response, authenticatedQuery = true)
+        }
+        json.decodeFromString<CreatedMaterial>(response.bodyAsText()).id
     }
 
     internal suspend fun listActiveSuppliers(session: ActiveSession): List<Supplier> = translateErrors {
@@ -130,6 +149,7 @@ class AuthApi(
         val body = response.bodyAsText()
         val detail = when (notice.kind) {
             InboxKind.RISK -> json.decodeFromString<RiskNotice>(body)
+            InboxKind.RISK_GROUP -> json.decodeFromString<RiskGroupNotice>(body)
             InboxKind.REPORT -> json.decodeFromString<ReportNotice>(body)
         }
         if (detail.id != notice.id || detail.kind != notice.kind) {
@@ -351,11 +371,11 @@ class AuthApi(
         json.decodeFromString<MaterialBalance>(response.bodyAsText())
     }
 
-    internal suspend fun getRecommendation(session: ActiveSession, materialId: String): RecommendationResult =
+    internal suspend fun listRecommendations(session: ActiveSession, materialId: String? = null): RecommendationSnapshot =
         translateErrors {
             val response = client.get("$root/replenishment/recommendations") {
                 bearerAuth(session.accessToken)
-                parameter("material_id", materialId)
+                if (materialId != null) parameter("material_id", materialId)
                 parameter("horizon", RECOMMENDATION_HORIZON_DAYS)
                 parameter("forecast_source", "operational")
             }
@@ -363,13 +383,17 @@ class AuthApi(
                 throw AuthFailure("El servidor no encontró una recomendación para este material.")
             }
             accepted(response, authenticatedQuery = true)
-            val snapshot = json.decodeFromString<RecommendationSnapshot>(response.bodyAsText())
-            val recommendation = snapshot.recommendations.singleOrNull()
-            if (recommendation == null || recommendation.materialId != materialId) {
-                throw AuthFailure("El servidor devolvió una recomendación inesperada.")
-            }
-            RecommendationResult(snapshot.localDay, recommendation)
+            json.decodeFromString<RecommendationSnapshot>(response.bodyAsText())
         }
+
+    internal suspend fun getRecommendation(session: ActiveSession, materialId: String): RecommendationResult {
+        val snapshot = listRecommendations(session, materialId)
+        val recommendation = snapshot.recommendations.singleOrNull()
+        if (recommendation == null || recommendation.materialId != materialId) {
+            throw AuthFailure("El servidor devolvió una recomendación inesperada.")
+        }
+        return RecommendationResult(snapshot.localDay, recommendation)
+    }
 
     internal suspend fun registerMovement(session: ActiveSession, pending: PendingStockMovement): RegisteredStockMovement =
         translateErrors {
@@ -527,10 +551,23 @@ class AuthApi(
         } catch (_: IllegalArgumentException) {
             throw AuthFailure("El servidor devolvió datos que la aplicación no reconoce.")
         } catch (_: Exception) {
-            throw AuthFailure("No se pudo conectar con el servidor. Comprueba que la API esté en ejecución.")
+            throw AuthFailure("No se pudo conectar. Revisa la dirección, la red y el certificado del servidor.")
         }
     }
 }
+
+internal fun io.ktor.client.HttpClientConfig<*>.inventoryTimeouts() {
+    followRedirects = false
+    install(HttpTimeout) {
+        requestTimeoutMillis = 8_000
+        connectTimeoutMillis = 5_000
+    }
+}
+
+internal expect fun inventoryHttpClient(): HttpClient
+
+@Serializable
+private class ServerHealth(val status: String, val database: String)
 
 @Serializable
 private class ApiErrorDetail(val detail: String)

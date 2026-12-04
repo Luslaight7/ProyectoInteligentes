@@ -1,8 +1,8 @@
 """Cola de avisos Android basada en la bandeja y con exclusión entre procesos."""
 
-from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -12,12 +12,16 @@ from sqlalchemy.orm import Session
 from app.models import AuthSession, User
 from app.notifications.devices import PUSH_ROLES
 from app.notifications.firebase import PushKind, PushResult, TargetType
-from app.notifications.models import AndroidDelivery, AndroidDevice, NotificationRun, ReportDelivery, RiskAlertDelivery, RiskIncidentEvent
+from app.notifications.models import AndroidDelivery, AndroidDevice, NotificationRun, ReportDelivery, RiskAlertDelivery, RiskAlertGroupMember, RiskIncidentEvent
 
 MAX_ATTEMPTS = 5
 NOTICE_LIFETIME = timedelta(hours=1)
 STALE_SENDING = timedelta(minutes=2)
-Sender = Callable[[str, UUID, PushKind, int, TargetType], PushResult]
+
+
+class Sender(Protocol):
+    def __call__(self, target: str, notice: UUID, kind: PushKind, ttl: int, target_type: TargetType,
+                 *, material_count: int | None = None) -> PushResult: ...
 
 
 def stage_deliveries(db: Session) -> None:
@@ -36,6 +40,11 @@ def stage_deliveries(db: Session) -> None:
                    AuthSession.revoked_at.is_(None), notice.evaluated_at >= now - NOTICE_LIFETIME,
                    notice.evaluated_at >= AndroidDevice.registered_at)
         )
+        if receipt is RiskAlertDelivery:
+            group = func.coalesce(RiskAlertGroupMember.group_id, RiskIncidentEvent.id)
+            # La misma fila representa al grupo en cada reintento y para todos los trabajadores.
+            candidates = (candidates.outerjoin(RiskAlertGroupMember, RiskAlertGroupMember.event_id == notice.id)
+                          .distinct(AndroidDevice.id, group).order_by(AndroidDevice.id, group, notice.id))
         db.execute(insert(AndroidDelivery).from_select(
             ["device_id", column, "expires_at"], candidates).on_conflict_do_nothing())
     db.execute(update(AndroidDelivery).where(
@@ -99,7 +108,15 @@ def deliver_one(db: Session, sender: Sender) -> str | None:
         delivery.state = "expired"
     else:
         if delivery.risk_event_id is not None:
-            result = sender(device.installation_id, delivery.risk_event_id, "risk", ttl_seconds, device.target_type)
+            member = db.get(RiskAlertGroupMember, delivery.risk_event_id)
+            if member is None:
+                result = sender(device.installation_id, delivery.risk_event_id, "risk", ttl_seconds, device.target_type)
+            else:
+                count = db.scalar(select(func.count()).select_from(RiskAlertDelivery)
+                    .join(RiskAlertGroupMember, RiskAlertGroupMember.event_id == RiskAlertDelivery.event_id)
+                    .where(RiskAlertGroupMember.group_id == member.group_id, RiskAlertDelivery.recipient_id == device.user_id))
+                result = sender(device.installation_id, member.group_id, "risk_group", ttl_seconds, device.target_type,
+                                material_count=count)
         else:
             result = sender(device.installation_id, delivery.report_run_id, "report", ttl_seconds, device.target_type)
         apply_delivery_result(delivery, device, result, db.scalar(select(func.clock_timestamp())))

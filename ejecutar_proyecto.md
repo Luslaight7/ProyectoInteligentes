@@ -118,3 +118,46 @@ En el emulador, entra como Administración o Compras y usa **Avisos → Activar 
 ## 8. Detener y volver a iniciar
 
 `docker compose stop` detiene los servicios y conserva los datos. Cuando quieras volver, abre Docker Desktop y, desde la raíz, ejecuta `docker compose up -d --wait`. Si configuraste los servicios adicionales, aplica también sus archivos Compose y vuelve a definir sus variables en la terminal.
+
+## Preparación técnica de la red local
+
+Estos pasos son para preparar por primera vez la computadora que aloja Inventario Inteligente. Los usuarios de las aplicaciones solo configuran la dirección del servidor.
+
+1. Conecta el servidor a una red de confianza. En Windows abre **Configuración → Red e Internet**, entra en las propiedades de la conexión y comprueba que el perfil sea **Privado**. Anota la IPv4 de esa conexión. Si puedes administrar el router, reserva esa IPv4 para la computadora. Los clientes deben poder comunicarse con ella dentro de la misma red.
+2. En PowerShell como administrador, abre la carpeta del proyecto y ejecuta el siguiente bloque. Cambia la IPv4 de ejemplo por la del servidor. El script comprueba el perfil de la conexión y la política entrante del firewall antes de habilitar HTTPS para la subred local.
+
+   ```powershell
+   $env:LAN_BIND_IP = '192.168.1.20'
+   .\deploy\allow-lan.ps1 -ServerAddress $env:LAN_BIND_IP
+   docker compose -f compose.yaml -f compose.lan.yaml up -d --no-deps gateway
+   docker compose -f compose.yaml -f compose.lan.yaml cp gateway:/data/caddy/pki/authorities/local/root.crt .\inventario-lan.crt
+   Get-FileHash .\inventario-lan.crt -Algorithm SHA256
+   ```
+
+   El comando presupone que la API principal ya está en ejecución. En una instalación con Firebase o la IA configurada, el comando del proxy conserva los contenedores actuales. Caddy guarda su autoridad de certificación en el volumen `lan_tls_data`. Conserva ese volumen al actualizar o respaldar el servidor.
+
+3. Comparte por un medio de confianza únicamente el certificado público `inventario-lan.crt`. Comprueba la huella SHA-256 antes de confiar en el archivo. En Windows, usa **Instalar certificado → Usuario actual → Entidades de certificación raíz de confianza**. En Android, busca **Instalar un certificado → Certificado de CA** en los ajustes de seguridad del dispositivo. Las rutas pueden variar según el fabricante. [Cómo Android configura la confianza TLS](https://developer.android.com/privacy-and-security/security-config)
+4. En ambas aplicaciones abre **Servidor**, introduce `https://192.168.1.20:8443` con la IPv4 del servidor, pulsa **Probar conexión** y, si la conexión se verifica, pulsa **Guardar**. Usa las credenciales de la instalación principal. Si se cambia la dirección en el futuro, actualízala en la configuración del servidor y luego en cada dispositivo.
+
+La API de desarrollo y Swagger siguen disponibles desde la computadora servidora en el puerto configurado para desarrollo. Los equipos de la LAN usan HTTPS por el puerto `8443`. PostgreSQL queda dentro de la red de Docker. [HTTPS local en Caddy](https://caddyserver.com/docs/automatic-https#local-https)
+
+Para probar la app de escritorio contra la LAN desde el entorno de desarrollo, usa un JDK de Windows que incluya el módulo `jdk.crypto.mscapi`. Ese módulo permite leer los certificados de confianza de Windows. El instalador de escritorio deberá incluirlo en su entorno Java empaquetado.
+
+## Servidor local y respaldos
+
+1. En el equipo servidor copia `deploy/servidor.env.example` a `.env.servidor` en la raíz. Indica la IPv4, la carpeta que contiene el `observations.csv` revisado y la cuenta de Administración que firmará las publicaciones diarias. Si ya usas push, conserva el proyecto Firebase y la ruta al JSON privado fuera del repositorio.
+2. Prepara las imágenes una vez con Internet. Desde la raíz, con Docker Desktop abierto, ejecuta `docker compose build api`, `docker compose pull db` y `docker compose --env-file .env --env-file .env.servidor -f compose.yaml -f compose.lan.yaml pull gateway`. El panel usa las imágenes locales al iniciar.
+3. Configura el acceso directo una vez con `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\deploy\servidor-local.ps1 -Accion InstalarAccesos`. Desde entonces, abre **Servidor de Inventario Inteligente** en el escritorio. Al iniciar sesión en Windows, el acceso de inicio abre Docker Desktop si hace falta y levanta el sistema. Mantén fija la carpeta del proyecto.
+4. Pulsa **Iniciar** o **Detener** según corresponda. **Estado** muestra los procesos y su estado de salud cuando está disponible. Al detener el sistema se conservan los volúmenes de PostgreSQL, modelos y certificados.
+5. Pulsa **Respaldar** para guardar la base de datos, el registro de modelos y el historial revisado en `dist/servidor-local/respaldos`. Pulsa **Probar respaldo** para restaurar la copia más reciente en una instancia temporal aislada. Guarda las copias en un lugar privado. Para una recuperación completa en otro equipo, conserva también la configuración privada y el volumen de la autoridad TLS bajo acceso restringido.
+
+El inventario, las recomendaciones y el trabajo programado local pueden ejecutarse con Internet desconectado. La entrega push mediante Firebase requiere Internet.
+
+## Clientes instalables 1.0.0
+
+Los paquetes de entrega se guardan en `dist/entrega-1.0.0` junto con sus huellas SHA-256. Cada dispositivo necesita acceso a la red privada del servidor y el certificado público `inventario-lan.crt` de esa instalación.
+
+- **Windows x64.** Abre `Inventario-Inteligente-Windows-1.0.0.exe` y completa el asistente. Luego abre **Inventario Inteligente** desde el acceso directo o el menú Inicio. El entorno Java viene incluido. En **Servidor**, usa la dirección HTTPS de tu instalación y pulsa **Probar conexión** y **Guardar**.
+- **Android 8.0 o superior.** Abre `Inventario-Inteligente-Android-1.0.0.apk` desde el dispositivo. Habilita la instalación desde la aplicación que abre el archivo si Android lo solicita. Si el dispositivo tiene instalada la compilación de desarrollo, Android puede rechazar la actualización porque sus firmas son distintas. Usa un dispositivo limpio para la primera prueba o desinstala la compilación de desarrollo si ya no la necesitas. Después configura **Servidor** del mismo modo que en Windows.
+
+Para reconstruir los clientes, usa un JDK completo de Windows con `jpackage` y `jdk.crypto.mscapi`, y el SDK de Android del proyecto. Define `WIX_PATH` con la carpeta de WiX 3.14.1 y `INVENTARIO_ANDROID_SIGNING_DIR` con la carpeta privada que contiene `inventario-android.p12` y `password.txt`. Desde `apps/kotlin` ejecuta `gradlew.bat :androidApp:assembleRelease :desktopApp:packageExe`. Conserva esa llave y su contraseña en un respaldo privado para que Android acepte futuras actualizaciones. [Empaquetado de Compose](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html) · [Firma de Android](https://developer.android.com/studio/publish/app-signing)

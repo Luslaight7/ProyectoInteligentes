@@ -7,6 +7,8 @@ if (layout.projectDirectory.file("google-services.json").asFile.isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+val signingDir = providers.environmentVariable("INVENTARIO_ANDROID_SIGNING_DIR").orNull?.let { file(it) }
+
 android {
     namespace = "mx.inventariointeligente"
     compileSdk {
@@ -17,8 +19,20 @@ android {
         applicationId = "mx.inventariointeligente"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("inventoryAndroidVersionCode").get().toInt()
+        versionName = providers.gradleProperty("inventoryVersion").get()
+    }
+
+    signingDir?.let { directory ->
+        val password = directory.resolve("password.txt").readText().trim()
+        val releaseSigning = signingConfigs.create("inventoryRelease") {
+            storeFile = directory.resolve("inventario-android.p12")
+            storeType = "PKCS12"
+            storePassword = password
+            keyAlias = "inventario-android"
+            keyPassword = password
+        }
+        buildTypes.named("release") { signingConfig = releaseSigning }
     }
 }
 

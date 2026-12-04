@@ -38,10 +38,11 @@ def watch(engine):
                     project, credentials = firebase
                     token = credentials.access_token()
 
-                    def send(installation, notice, kind, ttl_seconds, target_type):
+                    def send(installation, notice, kind, ttl_seconds, target_type, *, material_count=None):
                         return send_android(client, project_id=project, access_token=token,
                                             installation_id=installation, notice_id=notice,
-                                            kind=kind, ttl_seconds=ttl_seconds, target_type=target_type)
+                                            kind=kind, ttl_seconds=ttl_seconds, target_type=target_type,
+                                            material_count=material_count)
 
                     with Session(engine) as db:
                         stage_deliveries(db)

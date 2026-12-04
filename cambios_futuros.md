@@ -1,0 +1,3 @@
+- evitar que la app crashee cuando se haga click en ver pedidos externos y no haya
+- Icono de ojo en el login para mostrar y ocultar contraseña
+- 

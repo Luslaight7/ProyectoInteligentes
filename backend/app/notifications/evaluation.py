@@ -2,14 +2,14 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.models import Role, User
 from app.notifications.incidents import Risk, assess, decide
-from app.notifications.models import RiskAlertDelivery, RiskIncident, RiskIncidentEvent
+from app.notifications.models import RiskAlertDelivery, RiskAlertGroupMember, RiskIncident, RiskIncidentEvent
 from app.replenishment.snapshot import Snapshot, read_snapshot
 
 # Clave reservada para el evaluador de notificaciones en esta base de datos.
@@ -83,6 +83,9 @@ def record_incidents(db: Session, snapshot: Snapshot) -> EvaluationResult:
     if alerts:
         recipients = recipient_ids(db)
         db.flush()
+        if len(alerts) > 1:
+            group_id = uuid4()
+            db.add_all(RiskAlertGroupMember(event_id=event.id, group_id=group_id) for event in alerts)
         db.add_all(RiskAlertDelivery(event_id=event.id, recipient_id=recipient)
                    for event in alerts for recipient in recipients)
         queued = len(alerts) * len(recipients)

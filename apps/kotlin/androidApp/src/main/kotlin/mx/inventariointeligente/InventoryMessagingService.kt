@@ -40,8 +40,13 @@ class InventoryMessagingService : FirebaseMessagingService() {
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         val tap = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-        val body = if (notice.kind == "report") "Hay un reporte de abastecimiento disponible."
-            else "Hay un aviso de abastecimiento disponible."
+        val count = message.data["material_count"]?.toIntOrNull()
+        val body = when (notice.kind) {
+            "report" -> "Hay un reporte de abastecimiento disponible."
+            "risk_group" -> if (count != null && count > 1) "$count materiales con riesgo de faltante"
+                else "Hay materiales con riesgo de faltante."
+            else -> "Hay un aviso de abastecimiento disponible."
+        }
         manager.notify(notice.noticeId, 0, Notification.Builder(this, INVENTORY_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Inventario Inteligente")

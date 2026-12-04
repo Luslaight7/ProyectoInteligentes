@@ -51,3 +51,4 @@ deploy/volumes/
 Thumbs.db
 *.swp
 *.tmp
+inventario-lan.crt

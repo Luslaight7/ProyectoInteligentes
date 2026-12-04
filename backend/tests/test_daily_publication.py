@@ -127,3 +127,6 @@ def test_publishes_real_model_from_sunday_training(system, tmp_path):
         assert row.payload["training_cutoff"] == cutoff.isoformat()
         assert len(row.payload["model_version"]) == 64
         assert len(row.payload["quantities"]) == 90
+        first_days = ", ".join(f"{Decimal(value):.2f}" for value in row.payload["quantities"][:3])
+        print(f"Modelo validado: {row.payload['method']} | Corte de entrenamiento: {cutoff} | Horizonte: 90 días")
+        print(f"Demanda pronosticada para los primeros 3 días: {first_days} pza")

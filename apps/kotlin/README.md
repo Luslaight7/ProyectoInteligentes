@@ -21,11 +21,15 @@ La compilación usa Gradle 9.3.1, Kotlin 2.4.21, Compose Multiplatform 1.10.3 y 
 
 ## Consulta de materiales y existencias
 
+En **Materiales → Nuevo material**, Administración puede registrar un número de parte a la vez. Captura el código, el nombre y la unidad base. Al guardar se abre su ficha con saldo inicial de cero. Para incorporar la cantidad que llegó, registra una entrada en la ficha o confirma la recepción en **Pedidos externos** si forma parte de un pedido.
+
 Después de iniciar sesión, **Materiales** muestra el catálogo con su existencia física. La app lee las páginas de `GET /inventory/balances` y busca por código o nombre en los resultados. Al abrir una ficha, consulta el saldo vigente mediante `GET /inventory/balances/{material_id}`. **Actualizar** vuelve a pedir el saldo al servidor. Kotlin conserva la cantidad decimal tal como la devuelve FastAPI.
 
 El 1 de diciembre de 2026 se compilaron ambos clientes y pasaron cinco pruebas de Kotlin. Las dos pruebas nuevas verifican la lectura de varias páginas, la consulta del detalle, la precisión de la cantidad y la respuesta a una sesión expirada. El 2 de diciembre se confirmó que la ficha de `TORNILLO-M6` mostró **198 pza** con datos locales tanto en `Pixel_Firebase_36` como en Windows.
 
 ## Consulta de recomendaciones
+
+En **Materiales → Abastecimiento** se consulta la situación actual. Selecciona un color del semáforo y después un número de parte para abrir su detalle. Administración y Compras pueden entrar a **Historial de reportes** desde la misma pantalla. Los avisos de riesgo se consultan en **Avisos**.
 
 La ficha del material y los reportes de la bandeja muestran el semáforo de la prioridad que calcula FastAPI. **Alta** se muestra en rojo si la fecha límite de compra es hoy o anterior, **Media** en amarillo si faltan de uno a siete días y **Preventiva** en verde si faltan ocho días o más. El gris acompaña el texto **Sin prioridad calculable** o **Sin prioridad de compra**, según el estado del cálculo. La alerta crítica por faltantes sigue siendo independiente.
 

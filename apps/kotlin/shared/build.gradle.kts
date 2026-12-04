@@ -27,7 +27,7 @@ kotlin {
             implementation("io.ktor:ktor-client-android:3.6.2")
         }
         jvmMain.dependencies {
-            implementation("io.ktor:ktor-client-cio:3.6.2")
+            implementation("io.ktor:ktor-client-java:3.6.2")
         }
         jvmTest.dependencies {
             implementation(kotlin("test"))

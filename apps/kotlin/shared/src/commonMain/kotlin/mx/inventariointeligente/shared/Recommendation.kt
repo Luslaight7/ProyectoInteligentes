@@ -40,6 +40,8 @@ internal data class Recommendation(
     @SerialName("uncovered_days") val uncoveredDays: Int?,
     val lead: RecommendationLead,
     val warnings: List<String>,
+    @SerialName("first_shortage") val firstShortage: String? = null,
+    @SerialName("arrival_on") val arrivalOn: String? = null,
 ) {
     val displayPriority: RecommendationPriority
         get() = when (priority) {

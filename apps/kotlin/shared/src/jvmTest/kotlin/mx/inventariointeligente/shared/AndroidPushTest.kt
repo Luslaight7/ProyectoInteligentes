@@ -25,6 +25,7 @@ class AndroidPushTest {
         assertEquals("risk", link.kind)
         assertEquals(id, link.noticeId)
         assertNotNull(PushNoticeLink.fromPayload("report", id))
+        assertEquals(InboxTarget(id, InboxKind.RISK_GROUP), PushNoticeLink.fromPayload("risk_group", id)?.target)
         assertNull(PushNoticeLink.fromPayload("external", id))
         assertNull(PushNoticeLink.fromPayload("risk", "../report/$id"))
         assertNull(PushNoticeLink.fromPayload("risk", null))

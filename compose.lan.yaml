@@ -1,0 +1,19 @@
+services:
+  gateway:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      LAN_BIND_IP: ${LAN_BIND_IP:?Indica la IPv4 del servidor en la red privada}
+    ports:
+      - "${LAN_BIND_IP:?Indica la IPv4 del servidor en la red privada}:8443:8443"
+    volumes:
+      - ./deploy/Caddyfile.lan:/etc/caddy/Caddyfile:ro
+      - lan_tls_data:/data
+      - lan_tls_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  lan_tls_data:
+  lan_tls_config:

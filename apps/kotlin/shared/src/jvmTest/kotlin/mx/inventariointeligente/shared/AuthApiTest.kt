@@ -11,9 +11,48 @@ import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.fail
 
 class AuthApiTest {
+    @Test
+    fun serverAddressAcceptsHttpsAndOnlyTheExplicitDevelopmentHttpOrigin() {
+        val development = "http://127.0.0.1:8000"
+        assertEquals("https://192.168.1.20:8443", normalizeServerAddress(" https://192.168.1.20:8443/ "))
+        assertEquals("https://inventario.example", normalizeServerAddress("HTTPS://Inventario.Example"))
+        assertEquals(development, normalizeServerAddress(development, development))
+        for (address in listOf(
+            development, "http://192.168.1.20:8443", "https://192.168.1.300",
+            "https://inventario.example:65536", "https://usuario@inventario.example",
+            "https://inventario.example/ruta", "https://inventario.example?query",
+        )) assertNull(normalizeServerAddress(address), address)
+    }
+
+    @Test
+    fun connectionTestRequiresHealthyInventoryApiWithoutSendingCredentials() = runBlocking {
+        for ((body, status) in listOf(
+            """{"status":"ok","database":"ok"}""" to HttpStatusCode.OK,
+            """{"status":"ok","database":"unavailable"}""" to HttpStatusCode.OK,
+            """{"status":"unavailable","database":"unavailable"}""" to HttpStatusCode.ServiceUnavailable,
+        )) {
+            val api = AuthApi("https://inventory.test", HttpClient(MockEngine { request ->
+                assertEquals(HttpMethod.Get, request.method)
+                assertEquals("/health", request.url.encodedPath)
+                assertNull(request.headers[HttpHeaders.Authorization])
+                respond(body, status)
+            }))
+            try {
+                if (status == HttpStatusCode.OK && body.contains("\"database\":\"ok\"")) {
+                    api.checkHealth()
+                } else {
+                    assertFailsWith<AuthFailure> { api.checkHealth() }
+                }
+            } finally {
+                api.close()
+            }
+        }
+    }
+
     @Test
     fun loginReadsServerRoleAndLogoutRevokesTheSameSession() = runBlocking {
         val calls = mutableListOf<String>()

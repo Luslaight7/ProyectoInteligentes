@@ -1,7 +1,7 @@
 """Vínculo autenticado y entrega idempotente con transporte Android de prueba."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from threading import Barrier
 
 import pytest
@@ -9,10 +9,13 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.notifications.delivery import deliver_one, stage_deliveries
+from app.notifications.evaluation import evaluate_incidents
 from app.notifications.firebase import PushResult
 from app.notifications.models import AndroidDelivery
 from app.notifications.schedule import run_due
 from test_notification_evaluation import scenario  # noqa: F401
+from test_production_bom import create_material
+from test_replenishment_forecasts import input_for
 
 FID = "cInventarioPrueba_12345"
 
@@ -83,6 +86,59 @@ def test_only_registered_recipient_receives_each_notice_even_under_concurrency(
         assert db.scalar(select(func.count()).select_from(AndroidDelivery)) == 2
     assert sorted(kind for _, kind in calls) == ["report", "risk"]
     assert len({notice for notice, _ in calls}) == 2
+
+
+def test_seven_shortages_create_one_grouped_push_per_installation(system):
+    buyer, admin = system.headers("compras"), system.headers()
+    assert register(system, buyer).status_code == 200
+    skus = [f"FALTANTE-{index}" for index in range(7)]
+    for sku in skus:
+        material = create_material(system, sku=sku, unit="pza")
+        path = f"/replenishment/projections/{material['id']}"
+        today = date.fromisoformat(system.client.get(path, headers=admin).json()["local_day"])
+        forecast = input_for(today, material_id=material["id"], source="operational", quality="baseline",
+                             method="moving_average", quantities=["0", "10", *(["0"] * 88)])
+        assert system.client.post("/replenishment/forecasts", headers=admin, json=forecast).status_code == 201
+    with Session(system.engine) as db:
+        assert evaluate_incidents(db).opened == 7
+        assert evaluate_incidents(db).opened == 0
+
+    calls = []
+    barrier = Barrier(2)
+
+    def sender(target, notice, kind, ttl, target_type, *, material_count=None):
+        assert target == FID and 0 < ttl <= 3600 and target_type == "fid"
+        calls.append((str(notice), kind, material_count))
+        return PushResult("accepted")
+
+    def worker(_):
+        with Session(system.engine) as db:
+            barrier.wait(timeout=5)
+            stage_deliveries(db)
+            return deliver_one(db, sender)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(worker, range(2))).count("accepted") == 1
+    (notice_id, kind, count), = calls
+    assert (kind, count) == ("risk_group", 7)
+    with Session(system.engine) as db:
+        stage_deliveries(db)
+        assert db.scalar(select(func.count()).select_from(AndroidDelivery)) == 1
+        assert deliver_one(db, sender) is None
+
+    (entry,) = system.client.get("/notifications", headers=buyer).json()
+    assert (entry["id"], entry["kind"], entry["material_count"]) == (notice_id, "risk_group", 7)
+    detail_path = f"/notifications/risk_group/{notice_id}"
+    response = system.client.get(detail_path, headers=buyer)
+    assert response.status_code == 200, response.text
+    detail = response.json()
+    assert {alert["sku"] for alert in detail["alerts"]} == set(skus)
+    assert len(detail["recommendations"]) == 7
+    assert system.client.get(detail_path, headers=system.headers("almacen")).status_code == 403
+    assert system.client.post("/users", headers=admin, json={
+        "username": "compras_nuevo", "password": system.password, "role": "COM",
+    }).status_code == 201
+    assert system.client.get(detail_path, headers=system.headers("compras_nuevo")).status_code == 404
 
 
 def test_temporary_error_retries_and_logout_prevents_queued_push(system, scenario):

@@ -43,6 +43,8 @@ def test_inbox_displays_only_delivered_items_and_preserves_recommendation_access
     payload = report.json()
     assert payload["active_incidents"] == [{"incident_id": alert["incident_id"], "material_id": inventory[1]}]
     assert payload["recommendations"][0]["material_id"] == inventory[1]
+    assert payload["materials"][inventory[1]]["sku"] == alert["sku"]
+    assert payload["materials"][inventory[1]]["name"]
     assert client.get(f"/notifications/report/{risk_id}", headers=admin).status_code == 404
     assert client.get(f"/notifications/risk/{uuid4()}", headers=admin).status_code == 404
 

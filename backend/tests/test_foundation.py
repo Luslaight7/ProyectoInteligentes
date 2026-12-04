@@ -46,11 +46,11 @@ def test_migration_upgrade_idempotent_downgrade(temporary_engine):
     migrate(temporary_engine)
     assert set(inspect(temporary_engine).get_table_names()) == {"users", "auth_sessions", "audit_events", "materials", "stock_balances", "stock_movements", "alembic_version", "suppliers", "purchase_orders", "purchase_order_lines", "goods_receipts", "purchase_events", "stock_adjustments", "adjustment_operations", "purchase_order_reopenings", "receipt_corrections", "receipt_correction_operations", "supplier_returns", "replacement_agreements", "replacement_receipts", "finished_products", "bom_versions", "bom_lines", "production_plans", "production_plan_operations", "production_plan_change_requests", "material_replenishment_settings", "replenishment_forecast_publications",
         "replenishment_cases", "replenishment_case_events", "replenishment_order_links", "replenishment_material_history",
-        "risk_incidents", "risk_incident_events", "risk_alert_deliveries", "notification_runs",
+        "risk_incidents", "risk_incident_events", "risk_alert_deliveries", "risk_alert_group_members", "notification_runs",
         "notification_report_deliveries", "notification_recheck_requests", "notification_android_devices",
         "notification_android_deliveries"}
     with temporary_engine.connect() as connection:
-        assert MigrationContext.configure(connection).get_current_revision() == "0021_android_target"
+        assert MigrationContext.configure(connection).get_current_revision() == "0024_group_risk_alerts"
     migrate(temporary_engine, "0001_baseline", downgrade=True)
     assert inspect(temporary_engine).get_table_names() == ["alembic_version"]
     migrate(temporary_engine)

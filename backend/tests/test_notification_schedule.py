@@ -69,6 +69,7 @@ def test_schedule_processes_changes_and_never_repeats_daily_jobs_or_grouped_repo
     assert not any(row.evaluated for row in results)
     with Session(system.engine) as db:
         report_run = db.scalars(select(NotificationRun).where(NotificationRun.kind == "report")).one()
+        report_id = report_run.id
         assert len(report_run.payload["active_incidents"]) == 2
         assert len(report_run.payload["recommendations"]) == 2
         assert {row.recipient_id for row in db.scalars(select(ReportDelivery))} == {
@@ -76,6 +77,13 @@ def test_schedule_processes_changes_and_never_repeats_daily_jobs_or_grouped_repo
         }
         assert db.scalar(select(func.count()).select_from(RiskAlertDelivery)) == 4
         assert db.scalar(select(func.count()).select_from(RecheckRequest)) == 0
+
+    detail = system.client.get(f"/notifications/report/{report_id}", headers=system.headers("compras"))
+    assert detail.status_code == 200, detail.text
+    report_data = detail.json()
+    assert {row["material_id"] for row in report_data["recommendations"]} == {inventory[1], other}
+    assert set(report_data["materials"]) == {inventory[1], other}
+    assert report_data["materials"][other]["sku"] == "OTRO-REPORTE"
 
     publish(500, simulation=True)
     assert run(utc(1, 16, 30)) == TickResult(False, 0, 0)

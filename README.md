@@ -4,7 +4,7 @@
 
 Proyecto académico para una empresa ficticia de componentes y tableros eléctricos. Busca explicar **qué material comprar, cuánto, cuándo y por qué**, mediante IA implementada por el equipo y reglas de abastecimiento verificables.
 
-**Estado al 2 de diciembre de 2026.** Las fases 0 a 8 están verificadas y la Fase 9 de integración, pruebas y entrega está en curso. La API local tiene aplicada la migración `0021_android_target`. La app principal de Android recibió y abrió un reporte por Firebase. Consulta el [tablero](docs/TABLERO.md), la [guía de Android y escritorio](apps/kotlin/README.md) y la [demostración de Fase 9](docs/GUIA_ENTREGA_FASE_9.md).
+**Estado al 3 de diciembre de 2026.** Las fases 0 a 9 están verificadas y la V1 fue aceptada. El avance del alcance acordado es del **100 %**. La API local tiene aplicada la migración `0021_android_target` y la app principal de Android recibió y abrió un reporte por Firebase. Consulta el [tablero](docs/TABLERO.md), la [demostración de Fase 9](docs/GUIA_ENTREGA_FASE_9.md) y la [evidencia de aceptación](CRITERIOS_ACEPTACION.md#evidencia-para-la-aceptación-final).
 
 Para usar lo implementado: [guía de Fase 1](docs/GUIA_FASE_1.md), [catálogo](docs/GUIA_FASE_2.md), [movimientos](docs/GUIA_FASE_2_MOVIMIENTOS.md), [compras/recepciones](docs/GUIA_FASE_2_COMPRAS.md) y [aceptación de cierre de Fase 2](docs/GUIA_CIERRE_FASE_2.md). Con Docker Desktop abierto y `.env` ya generado:
 

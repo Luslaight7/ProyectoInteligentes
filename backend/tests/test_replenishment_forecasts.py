@@ -47,6 +47,9 @@ def test_simulation_is_opt_in_and_product_demand_uses_operational_plan(system):
     assert {item["publication_id"] for item in preview["forecast_sources"]} == {p["publication_id"], m["publication_id"]}
     assert Decimal(preview["projection"]["days"][1]["known_demand"]) == 29
     assert preview["projection"]["days"][1]["complete"] is True
+    material_demand = preview["projection"]["days"][1]["known_demand"]
+    print(f"Demanda calculada: 2 tableros del plan + 1 adicional, 8 tornillos por tablero, "
+          f"5 de consumo directo = {material_demand} tornillos")
 
 
 def test_newest_publication_replaces_old_slice_and_replay_has_one_audit(system):

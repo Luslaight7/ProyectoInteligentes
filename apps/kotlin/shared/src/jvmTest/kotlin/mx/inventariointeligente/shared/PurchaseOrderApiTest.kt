@@ -96,6 +96,23 @@ class PurchaseOrderApiTest {
     }
 
     @Test
+    fun emptyOrdersListCompletesWithoutRequestingAnotherPage() = runBlocking {
+        var requests = 0
+        val api = AuthApi("http://inventory.test", HttpClient(MockEngine { request ->
+            requests++
+            assertEquals("/purchase-orders", request.url.encodedPath)
+            assertEquals("0", request.url.parameters["offset"])
+            respond("[]")
+        }))
+        try {
+            assertTrue(api.listPurchaseOrders(session).isEmpty())
+            assertEquals(1, requests)
+        } finally {
+            api.close()
+        }
+    }
+
+    @Test
     fun listsAndReadsTheCurrentOrderForWarehouse() = runBlocking {
         val warehouse = ActiveSession(UserProfile("warehouse", "almacen", Role.ALM), 1800, "warehouse-token")
         val api = AuthApi("http://inventory.test", HttpClient(MockEngine { request ->
